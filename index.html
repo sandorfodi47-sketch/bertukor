@@ -19,7 +19,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/logo/bertukor-icon-512.png">
   <script>
     // a választott téma azonnal, villanás nélkül (rendszer / világos / sötét)
-    try { var th = localStorage.getItem('bertukor.theme'); if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th); } catch (e) {}
+    try { var th = localStorage.getItem('bertukor.theme'); if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th);
+      var stl = localStorage.getItem('bertukor.style'); document.documentElement.setAttribute('data-style', /^(A|B|C|D|classic)$/.test(stl) ? stl : 'A'); } catch (e) {}
   </script>
   <link rel="stylesheet" href="css/style.css">
 </head>

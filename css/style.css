@@ -329,3 +329,140 @@ button, .themes button { touch-action: manipulation; }
   .imp-row .imp-amt, .imp-row > select { grid-column: 2; }
   .imp-actions { position: sticky; bottom: 0; background: var(--card); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
 }
+
+/* =====================================================================
+   Választható stílusok (Beállítások): A lista, B csempék, C alsó menü, D nyugta, classic
+   ===================================================================== */
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num.plus, .plus > .num { color: var(--green); }
+.num.minus { color: var(--red); }
+.iconbtn { min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; border-radius: 12px; }
+.iconbtn .ic { margin: 0; width: 22px; height: 22px; }
+
+/* lapozós fejléc */
+.ptop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
+.ptop h1 { font-size: 1.35rem; display: flex; align-items: center; gap: 8px; }
+.ptop h1 .logo { width: 32px; height: 32px; }
+.ptop h1 .accent { color: var(--green); }
+.ptop-r { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.monthsel { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 4px 0 10px; min-width: 0; }
+.monthsel .ic { color: var(--green); }
+.monthsel select { border: 0; background: transparent; min-height: 40px; padding: 0 6px; text-transform: capitalize; max-width: 11.5em; }
+.scanbig { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 14px; font-weight: 700; margin: 4px 0 12px; }
+
+/* vissza sáv */
+.backbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; background: var(--bg);
+  margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--line); }
+.backbtn { border-radius: 999px; font-weight: 700; min-height: 40px; padding: 0 14px 0 10px; flex-shrink: 0; }
+.backbar h2 { font-size: 1.15rem; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.backbar h2 .ic { color: var(--green); }
+.page .card:first-child { margin-top: 0; }
+.page > .split { margin-top: 4px; }
+.page > button.copy { width: 100%; }
+
+/* közös menüelemek: a gombok ne „gombnak” nézzenek ki */
+.menu button, .tiles button, .wf button, .chips button, .paper .ln, .dmore .ln, .stylepick button, .stamp {
+  font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
+/* ---- A) Lista ---- */
+.menu { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-top: 12px; }
+.menu button { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 14px; gap: 10px; align-items: center;
+  padding: 12px 14px; min-height: 64px; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.menu button:first-child { border-top: 0; }
+.menu button:hover, .menu button:active { background: var(--card-2); }
+.menu .icw { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--card-2); }
+.menu .icw .ic { margin: 0; width: 22px; height: 22px; }
+.menu .mt { min-width: 0; }
+.menu .mt b { display: block; }
+.menu .mt small { display: block; color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu .num { font-weight: 700; }
+.chev { color: var(--muted); font-size: 1.3rem; line-height: 1; }
+
+/* ---- B) Csempék ---- */
+.bsum { text-align: center; padding: 6px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bsum > span:first-child { color: var(--muted); }
+.bsum strong { font-size: clamp(2.3rem, 11vw, 3rem); line-height: 1.05; color: var(--green); }
+.bsum .badge { display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; padding: 4px 12px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tiles .tile { border-radius: 20px; padding: 14px; border: 1px solid var(--line); background: var(--card); min-height: 128px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.tiles .tile > .ic { width: 30px; height: 30px; margin: 0; }
+.tiles .tile b { display: block; font-size: .95rem; }
+.tiles .tile .num { display: block; font-size: 1.12rem; font-weight: 800; margin-top: 2px; }
+.tiles .tile small { display: block; color: var(--muted); font-size: .76rem; }
+.tiles .t-g { background: linear-gradient(160deg, var(--green-bg), var(--card) 70%); } .tiles .t-g > .ic { color: var(--green); }
+.tiles .t-r { background: linear-gradient(160deg, var(--red-bg), var(--card) 70%); } .tiles .t-r > .ic { color: var(--red); }
+.tiles .t-a > .ic { color: var(--amber); } .tiles .t-n > .ic { color: var(--blue); }
+.tiles .tile.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.tiles .tile.wide .badge { display: inline-block; margin-top: 4px; }
+
+/* ---- C) Alsó menüsoros app ---- */
+.greet { font-size: 1.5rem; font-weight: 800; margin: 2px 0 0; }
+.csub { color: var(--muted); margin: 2px 0 12px; }
+.flow { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
+.flow h3 { margin: 0 0 10px; font-size: 1rem; }
+.wf { display: flex; flex-direction: column; gap: 6px; }
+.wf button { display: grid; grid-template-columns: 7.2em minmax(0, 1fr) auto; align-items: center; gap: 8px; background: transparent; border: 0;
+  padding: 5px 0; min-height: 36px; font-size: .85rem; border-radius: 8px; }
+.wf .wl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf .bar { height: 22px; border-radius: 7px; position: relative; background: var(--card-2); }
+.wf .bar i { position: absolute; top: 0; bottom: 0; border-radius: 7px; }
+.wf .num { font-weight: 700; font-size: .82rem; }
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px 6px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.chips button { flex-shrink: 0; scroll-snap-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 140px;
+  display: flex; flex-direction: column; gap: 4px; }
+.chips button > span:first-child { display: flex; align-items: center; gap: 4px; font-size: .8rem; font-weight: 600; }
+.chips button > span:first-child .ic { margin: 0; }
+.chips b { font-size: 1rem; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+.tabbar button { background: transparent; border: 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: .68rem; color: var(--muted); padding: 4px 0; min-height: 50px; }
+.tabbar button .ic { margin: 0; width: 24px; height: 24px; }
+.tabbar button[aria-current=page] { color: var(--green); font-weight: 700; }
+html[data-style=C] .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .tabbar { left: 50%; right: auto; transform: translateX(-50%); width: 560px; border: 1px solid var(--line); border-radius: 18px 18px 0 0; } }
+
+/* ---- D) Nyugta ---- */
+.paper { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px 22px; position: relative; margin-bottom: 22px; }
+.paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 18px;
+  background: radial-gradient(circle at 9px 0, transparent 8px, var(--card) 8.5px) repeat-x; background-size: 18px 18px; }
+.paper .ph { text-align: center; border-bottom: 2px dashed var(--line); padding-bottom: 10px; margin-bottom: 4px; }
+.paper .ph b { font-size: 1.1rem; letter-spacing: .04em; text-transform: uppercase; }
+.paper .ph span { display: block; color: var(--muted); font-size: .85rem; text-transform: capitalize; }
+.ln { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 14px; gap: 8px; align-items: center; background: transparent; border: 0;
+  border-radius: 0; padding: 11px 2px; min-height: 56px; border-bottom: 1px dotted var(--line); }
+.ln .op { font-weight: 900; font-size: 1.2rem; text-align: center; }
+.ln .op.plus { color: var(--green); } .ln .op.minus { color: var(--red); }
+.ln b { display: block; }
+.ln small { display: block; color: var(--muted); font-size: .76rem; }
+.ln .num { font-weight: 700; }
+.paper .eq { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 2px 4px; border-top: 3px double var(--line); margin-top: 6px; }
+.paper .eq b { font-size: 1.05rem; } .paper .eq .num { font-size: clamp(1.5rem, 7vw, 1.9rem); font-weight: 900; color: var(--green); }
+.stamp { display: block; width: 100%; margin-top: 16px; text-align: center !important; background: transparent; border: 0; }
+.stamp span { display: inline-flex; gap: 6px; align-items: center; border: 2px solid var(--green); color: var(--green); border-radius: 10px; padding: 6px 14px; font-weight: 800; transform: rotate(-3deg); }
+.stamp span .ic { margin: 0; }
+.stamp span.bad { border-color: var(--red); color: var(--red); }
+.dmore { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 0 14px; }
+.dmore .ln:last-child { border-bottom: 0; }
+html[data-style=D] body { font-variant-numeric: tabular-nums; }
+
+/* ---- Beállítások ---- */
+.settings h3 { margin: 18px 0 8px; } .settings h3:first-child { margin-top: 0; }
+.stylepick { display: grid; gap: 8px; }
+.stylepick button { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; min-height: 64px; }
+.stylepick button[aria-pressed=true] { border-color: var(--green); background: var(--green-bg); box-shadow: inset 0 0 0 1px var(--green); }
+.stylepick b { display: block; } .stylepick small { display: block; color: var(--muted); font-size: .8rem; }
+.sp { width: 56px; height: 56px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line); display: grid; gap: 3px; padding: 7px; }
+.sp i { display: block; border-radius: 3px; background: var(--line); }
+.sp-A { grid-template-rows: 1.4fr 1fr 1fr; } .sp-A i:first-child { background: var(--green); }
+.sp-B { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; } .sp-B i:nth-child(1) { background: var(--green); } .sp-B i:nth-child(2) { background: var(--red); } .sp-B i:nth-child(3) { grid-column: 1 / -1; background: var(--amber); }
+.sp-C { grid-template-rows: 1fr 1fr .6fr; } .sp-C i:nth-child(1) { width: 90%; background: var(--green); } .sp-C i:nth-child(2) { width: 60%; background: var(--red); } .sp-C i:nth-child(3) { background: var(--muted); }
+.sp-D { grid-template-rows: 1fr 1fr 1fr; background: var(--card); } .sp-D i { height: 3px; align-self: center; } .sp-D i:last-child { height: 6px; background: var(--green); }
+.sp-classic { grid-template-rows: repeat(3, 1fr); } .sp-classic i { background: var(--muted); opacity: .5; }
+.settings .controls { grid-template-columns: 1fr; }
+.settings .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media print {
+  .tabbar, .backbar, .ptop .ptop-r, .scanbig { display: none !important; }
+}

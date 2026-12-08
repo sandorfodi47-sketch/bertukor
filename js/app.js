@@ -231,44 +231,63 @@
       '<p class="intro">' + esc(t(introKey)) + '</p>' + body + '</section>';
   }
 
-  // ---------- teljes megjelenítés ----------
-  function render() {
-    uid = 0;
-    var m = cur();
-    document.documentElement.lang = db.lang;
-    document.title = t('app.title');
+  // ---------- stílusok és oldalak ----------
+  var STYLE_KEY = 'bertukor.style';
+  var STYLES = ['A', 'B', 'C', 'D', 'classic'];
+  function getStyle() {
+    try { var v = localStorage.getItem(STYLE_KEY); return STYLES.indexOf(v) >= 0 ? v : 'A'; } catch (e) { return 'A'; }
+  }
+  function setStyle(v) {
+    try { localStorage.setItem(STYLE_KEY, v); } catch (e) { /* nincs tárhely */ }
+    document.documentElement.setAttribute('data-style', v);
+  }
+  var VIEWS = ['work', 'earn', 'ded', 'bonus', 'pay', 'check', 'note', 'settings'];
+  function currentView() { var h = (location.hash || '').slice(1); return VIEWS.indexOf(h) >= 0 ? h : 'home'; }
+  var navDepth = 0;
+  function go(v) {
+    if (v === 'home') { back(); return; }
+    navDepth++;
+    location.hash = v;
+  }
+  function back() {
+    if (navDepth > 0) { navDepth--; history.back(); }
+    else if (location.hash) { history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); }
+  }
+  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
 
-    var months = Object.keys(db.months).sort();
-    var opts = months.map(function (p) {
+  function stripNo(s) { return String(s).replace(/^\d+\.\s*/, ''); }
+  function catTitle(id) { return t('home.cat.' + id); }
+
+  function monthOptions() {
+    return Object.keys(db.months).sort().map(function (p) {
       return '<option value="' + p + '"' + (p === db.current ? ' selected' : '') + '>' + esc(monthName(p)) + (db.months[p].isSample ? ' ★' : '') + '</option>';
     }).join('');
+  }
+  function gearBtn() {
+    return '<button type="button" class="iconbtn no-print" data-go="settings" title="' + esc(t('nav.settings')) + '" aria-label="' + esc(t('nav.settings')) + '">' + ic('beallitasok') + '</button>';
+  }
+  function logoH1() {
+    return '<h1><img class="logo" src="assets/logo/bertukor-logo.svg" alt="">' + brandName() + '</h1>';
+  }
+  function sampleNote(m) { return m.isSample ? '<p class="sample">' + ic('info') + esc(t('app.sample')) + '</p>' : ''; }
+  function undoBtn() {
+    return db.history && db.history[db.current] && db.history[db.current].length
+      ? '<button type="button" data-act="undo">' + ic('visszaallitas') + esc(t('ctl.undo')) + '</button>' : '';
+  }
+  function dataButtons() {
+    return '<button type="button" data-act="export">' + ic('letoltes') + esc(t('ctl.export')) + '</button>' +
+      '<button type="button" data-act="import">' + ic('feltoltes') + esc(t('ctl.import')) + '</button>' +
+      '<button type="button" data-act="print">' + ic('nyomtatas') + esc(t('ctl.print')) + '</button>' +
+      '<button type="button" data-act="reset">' + ic('visszaallitas') + esc(t('ctl.reset')) + '</button>' +
+      '<button type="button" class="danger" data-act="deleteMonth">' + ic('torles') + esc(t('ctl.delete')) + '</button>' +
+      '<input type="file" id="importFile" accept="application/json,.json" hidden>';
+  }
+  function newMonthField() {
+    return '<label>' + esc(t('ctl.newMonth')) + '<span class="inline"><input type="month" id="newMonth"><button type="button" data-act="addMonth">' + ic('hozzaadas') + esc(t('ctl.add')) + '</button></span></label>';
+  }
 
-    var html = '' +
-      '<header class="top">' +
-        '<div class="brand"><h1><img class="logo" src="assets/logo/bertukor-logo.svg" alt="">' + brandName() + '</h1><p>' + esc(t('app.tagline')) + '</p></div>' +
-        '<div class="top-right">' + themeSwitch() +
-          '<button type="button" class="lang" data-act="lang">' + ic('nyelv') + esc(t('ctl.lang')) + '</button></div>' +
-      '</header>' +
-      '<p class="privacy">' + ic('adatvedelem') + esc(t('app.privacy')) + '</p>' +
-      '<div class="controls no-print">' +
-        '<label>' + esc(t('ctl.month')) + '<select data-act="month">' + opts + '</select></label>' +
-        '<label>' + esc(t('ctl.newMonth')) + '<span class="inline"><input type="month" id="newMonth"><button type="button" data-act="addMonth">' + ic('hozzaadas') + esc(t('ctl.add')) + '</button></span></label>' +
-        '<div class="btns">' +
-          '<button type="button" class="primary" data-act="scan">' + ic('berpapir-beolvasas') + esc(t('ctl.scan')) + '</button>' +
-          (db.history && db.history[db.current] && db.history[db.current].length
-            ? '<button type="button" data-act="undo">' + ic('visszaallitas') + esc(t('ctl.undo')) + '</button>' : '') +
-          '<button type="button" data-act="export">' + ic('letoltes') + esc(t('ctl.export')) + '</button>' +
-          '<button type="button" data-act="import">' + ic('feltoltes') + esc(t('ctl.import')) + '</button>' +
-          '<button type="button" data-act="print">' + ic('nyomtatas') + esc(t('ctl.print')) + '</button>' +
-          '<button type="button" data-act="reset">' + ic('visszaallitas') + esc(t('ctl.reset')) + '</button>' +
-          '<button type="button" class="danger" data-act="deleteMonth">' + ic('torles') + esc(t('ctl.delete')) + '</button>' +
-          '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
-        '</div>' +
-      '</div>' +
-      (m.isSample ? '<p class="sample">' + ic('info') + esc(t('app.sample')) + '</p>' : '') +
-      '<h2 class="period">' + esc(monthName(m.period)) + '</h2>' +
-
-      '<div class="hero">' +
+  function heroHtml() {
+    return '<div class="hero">' +
         '<span class="lbl">' + esc(lbl('sum.due')) + speakBtn('sum.due', 'transferCalc') + '</span>' +
         '<output class="big" data-out="transferCalc"></output>' +
         '<span class="help">' + esc(help('sum.due')) + '</span>' +
@@ -280,21 +299,23 @@
         '</div>' +
         '<button type="button" class="copy no-print" data-act="copy">' + ic('masolas') + esc(t('ctl.copy')) + '</button>' +
       '</div>' +
-      '<div class="split" data-out="split"></div>' +
+      '<div class="split" data-out="split"></div>';
+  }
 
-      section('sec.work', 'sec.work.intro',
+  function sec(id) {
+    var m = cur();
+    switch (id) {
+      case 'work': return section('sec.work', 'sec.work.intro',
         inputRow('work.contractHours', 'work.contractHours', { unit: 'h' }) +
         inputRow('work.workedHours', 'work.workedHours', { unit: 'h' }) +
         inputRow('work.overtimeHours', 'work.overtimeHours', { unit: 'h' }) +
         inputRow('work.vacationDays', 'work.vacationDays', { unit: 'day' }) +
-        inputRow('work.sickDays', 'work.sickDays', { unit: 'day' })) +
-
-      section('sec.earn', 'sec.earn.intro',
+        inputRow('work.sickDays', 'work.sickDays', { unit: 'day' }));
+      case 'earn': return section('sec.earn', 'sec.earn.intro',
         Calc.EARN_KEYS.map(function (k) { return inputRow('earnings.' + k, 'earn.' + k, { cls: 'plus' }); }).join('') +
         extraRows('earnings.extra', 'earn.extra', 'plus') +
-        outRow('gross', 'earn.gross', 'total plus'), 'earn') +
-
-      section('sec.ded', 'sec.ded.intro',
+        outRow('gross', 'earn.gross', 'total plus'), 'earn');
+      case 'ded': return section('sec.ded', 'sec.ded.intro',
         inputRow('deductions.taxBaseAllowance', 'ded.taxBaseAllowance', { cls: 'info' }) +
         outRow('szjaCalc', 'ded.szjaCalc', 'minus calc') +
         inputRow('deductions.szja', 'ded.szja', { cls: 'minus' }) +
@@ -303,9 +324,8 @@
         inputRow('deductions.tb', 'ded.tb', { cls: 'minus' }) +
         extraRows('deductions.extra', 'ded.extra', 'minus') +
         outRow('dedTotal', 'ded.total', 'total minus') +
-        outRow('net', 'ded.net', 'total net'), 'ded') +
-
-      section('sec.bonus', 'sec.bonus.intro',
+        outRow('net', 'ded.net', 'total net'), 'ded');
+      case 'bonus': return section('sec.bonus', 'sec.bonus.intro',
         inputRow('bonus.perfMonth', 'bonus.perfMonth', { type: 'month' }) +
         '<p class="rule" data-out="rule"></p>' +
         '<div data-show="new">' +
@@ -327,28 +347,197 @@
         outRow('bonusNet', 'bonus.net', 'net calc') +
         outRow('bonusPaid', 'bonus.paid', 'plus') +
         '<div data-show="new"><p class="note">' + esc(t('bonus.below80')) + '</p>' +
-        '<h3>' + esc(t('bonus.whatIf')) + '</h3><div class="whatif" data-out="whatIf"></div></div>', 'bonus') +
-
-      section('sec.pay', 'sec.pay.intro',
+        '<h3>' + esc(t('bonus.whatIf')) + '</h3><div class="whatif" data-out="whatIf"></div></div>', 'bonus');
+      case 'pay': return section('sec.pay', 'sec.pay.intro',
         outRow('net', 'pay.net', 'net') +
         inputRow('payment.travel', 'pay.travel', { cls: 'plus' }) +
         extraRows('payment.extra', 'pay.extra', 'plus') +
         outRow('transferCalc', 'pay.transferCalc', 'total') +
-        inputRow('payment.actualTransfer', 'pay.actual', { cls: 'paid' })) +
-
-      section('sec.check', 'sec.check.intro',
+        inputRow('payment.actualTransfer', 'pay.actual', { cls: 'paid' }));
+      case 'check': return section('sec.check', 'sec.check.intro',
         '<div class="tablewrap"><table class="check"><thead><tr><th>' + esc(t('check.item')) + '</th><th>' + esc(t('check.calc')) + '</th><th>' +
-        esc(t('check.actual')) + '</th><th>' + esc(t('check.diff')) + '</th><th></th></tr></thead><tbody data-out="checks"></tbody></table></div>') +
-
-      '<section class="card"><label class="txt" for="note"><span class="lbl">' + ic('megjegyzes') + esc(lbl('note')) + sectionSpeakBtn('note', 'note') + '</span><span class="help">' + esc(help('note')) + '</span></label>' +
+        esc(t('check.actual')) + '</th><th>' + esc(t('check.diff')) + '</th><th></th></tr></thead><tbody data-out="checks"></tbody></table></div>');
+      case 'note': return '<section class="card"><label class="txt" for="note"><span class="lbl">' + ic('megjegyzes') + esc(lbl('note')) + sectionSpeakBtn('note', 'note') + '</span><span class="help">' + esc(help('note')) + '</span></label>' +
         '<textarea id="note" rows="3" data-path="note" data-kind="text">' + esc(m.note) + '</textarea></section>' +
-
-      (m.source && m.source.lines ? '<section class="card"><details class="imp-raw"><summary>' + ic('berpapir-beolvasas') + ' ' + esc(t('src.title')) + ': ' + esc(m.source.fileName) +
+        (m.source && m.source.lines ? '<section class="card"><details class="imp-raw"><summary>' + ic('berpapir-beolvasas') + ' ' + esc(t('src.title')) + ': ' + esc(m.source.fileName) +
         ' (' + esc(new Date(m.source.importedAt).toLocaleString(db.lang === 'hu' ? 'hu-HU' : 'en-GB')) + ')</summary>' +
-        '<p class="note">' + esc(t('src.help')) + '</p><pre>' + esc(m.source.lines.join('\n')) + '</pre></details></section>' : '') +
+        '<p class="note">' + esc(t('src.help')) + '</p><pre>' + esc(m.source.lines.join('\n')) + '</pre></details></section>' : '');
+    }
+    return '';
+  }
 
+  // ---------- klasszikus: minden egy oldalon ----------
+  function classicHtml(m) {
+    return '<header class="top">' +
+        '<div class="brand">' + logoH1() + '<p>' + esc(t('app.tagline')) + '</p></div>' +
+        '<div class="top-right">' + themeSwitch() +
+          '<button type="button" class="lang" data-act="lang">' + ic('nyelv') + esc(t('ctl.lang')) + '</button>' + gearBtn() + '</div>' +
+      '</header>' +
+      '<p class="privacy">' + ic('adatvedelem') + esc(t('app.privacy')) + '</p>' +
+      '<div class="controls no-print">' +
+        '<label>' + esc(t('ctl.month')) + '<select data-act="month">' + monthOptions() + '</select></label>' +
+        newMonthField() +
+        '<div class="btns">' +
+          '<button type="button" class="primary" data-act="scan">' + ic('berpapir-beolvasas') + esc(t('ctl.scan')) + '</button>' +
+          undoBtn() + dataButtons() +
+        '</div>' +
+      '</div>' +
+      sampleNote(m) +
+      '<h2 class="period">' + esc(monthName(m.period)) + '</h2>' +
+      heroHtml() + sec('work') + sec('earn') + sec('ded') + sec('bonus') + sec('pay') + sec('check') + sec('note') +
       '<footer>' + esc(t('app.footer')) + '</footer>';
+  }
 
+  // ---------- lapozós stílusok ----------
+  function pagedTop() {
+    return '<header class="ptop">' + logoH1() +
+      '<div class="ptop-r"><label class="monthsel" title="' + esc(t('ctl.month')) + '">' + ic('honap') +
+        '<select data-act="month" aria-label="' + esc(t('ctl.month')) + '">' + monthOptions() + '</select></label>' + gearBtn() + '</div></header>';
+  }
+  function backBar(title, icon) {
+    return '<div class="backbar no-print"><button type="button" class="backbtn" data-back>‹ ' + esc(t('nav.back')) + '</button>' +
+      '<h2>' + (icon ? ic(icon) : '') + esc(title) + '</h2></div>';
+  }
+
+  function cats(m, r) {
+    var bad = ['bonus', 'szja', 'tb', 'transfer'].filter(function (k) { return r.checks[k].status === 'bad'; }).length;
+    var wh = m.work.workedHours;
+    return [
+      { id: 'work', ic: 'munkaido', c: 'n', val: wh == null ? '—' : wh + ' ' + t('unit.h'),
+        sub: (m.work.overtimeHours || 0) + ' ' + t('unit.h') + ' ' + lbl('work.overtimeHours').toLowerCase() },
+      { id: 'earn', ic: 'kereset', c: 'g', val: money(r.gross), sign: 'plus', sub: t('home.sub.earn') },
+      { id: 'ded', ic: 'levonas', c: 'r', val: '− ' + money(r.dedTotal), sign: 'minus', sub: t('home.sub.ded') },
+      { id: 'bonus', ic: 'bonusz', c: 'a', val: money(m.earnings.bonus), sub: 'KPI ' + pct(r.bonus.kpi, 1) },
+      { id: 'pay', ic: 'kifizetes', c: 'g', val: money(r.transferCalc), sign: 'plus', sub: t('home.sub.pay') },
+      { id: 'check', ic: 'ellenorzes', c: bad ? 'r' : 'g', val: null, bad: bad, sub: t('home.sub.check') }
+    ];
+  }
+  function checkBadge(c) {
+    return '<span class="badge ' + (c.bad ? 'bad' : 'good') + '">' + esc(c.bad ? t('home.nBad').replace('{n}', c.bad) : t('home.allOk')) + '</span>';
+  }
+  var COLOR = { g: 'var(--green)', r: 'var(--red)', a: 'var(--amber)', n: 'var(--blue)' };
+
+  function homeA(m, r) {
+    return heroHtml() + '<nav class="menu">' + cats(m, r).map(function (c) {
+      return '<button type="button" data-go="' + c.id + '"><span class="icw" style="color:' + COLOR[c.c] + '">' + ic(c.ic) + '</span>' +
+        '<span class="mt"><b>' + esc(catTitle(c.id)) + '</b><small>' + esc(c.sub) + '</small></span>' +
+        '<span class="num ' + (c.sign || '') + '">' + (c.val === null ? checkBadge(c) : esc(c.val)) + '</span><span class="chev">›</span></button>';
+    }).join('') + '<button type="button" data-go="note"><span class="icw">' + ic('megjegyzes') + '</span><span class="mt"><b>' + esc(lbl('note')) + '</b><small>' +
+      esc(m.note ? m.note.slice(0, 40) : t('home.sub.note')) + '</small></span><span></span><span class="chev">›</span></button></nav>';
+  }
+
+  function homeB(m, r) {
+    var cs = cats(m, r), chk = cs[5];
+    var st = r.diff === null ? '<span class="badge none">' + esc(t('sum.none')) + '</span>'
+      : Math.abs(r.diff) <= 1 ? '<span class="badge good">' + ic('ellenorzes') + esc(t('home.arrived')) + '</span>'
+      : '<span class="badge bad">' + ic('elteres') + esc(lbl('sum.diff')) + ': ' + esc(signed(r.diff)) + '</span>';
+    return '<div class="bsum"><span>' + esc(lbl('sum.due')) + '</span><strong class="num">' + esc(money(r.transferCalc)) + '</strong>' + st + '</div>' +
+      '<div class="tiles">' + cs.slice(0, 5).map(function (c) {
+        return '<button type="button" class="tile t-' + c.c + '" data-go="' + c.id + '">' + ic(c.ic) +
+          '<span><b>' + esc(catTitle(c.id)) + '</b><span class="num ' + (c.sign || '') + '">' + esc(c.val) + '</span><small>' + esc(c.sub) + '</small></span></button>';
+      }).join('') +
+      '<button type="button" class="tile t-n" data-go="note">' + ic('megjegyzes') + '<span><b>' + esc(lbl('note')) + '</b><small>' + esc(t('home.sub.note')) + '</small></span></button>' +
+      '<button type="button" class="tile wide t-' + chk.c + '" data-go="check">' + ic(chk.bad ? 'elteres' : 'ellenorzes') +
+        '<span><b>' + esc(catTitle('check')) + '</b>' + checkBadge(chk) + '</span></button>' +
+      '</div>';
+  }
+
+  function homeC(m, r) {
+    var max = Math.max(r.gross, r.transferCalc, 1), x = r.gross, rows = [];
+    function bar(label, from, to, col, go, val) {
+      var a = Math.min(from, to), b = Math.max(from, to);
+      rows.push('<button type="button" data-go="' + go + '"><span class="wl">' + esc(label) + '</span><span class="bar"><i style="left:' + (100 * a / max).toFixed(2) +
+        '%;width:' + Math.max(0.8, 100 * (b - a) / max).toFixed(2) + '%;background:' + col + '"></i></span><span class="num">' + esc(val) + '</span></button>');
+    }
+    bar(lbl('earn.gross'), 0, r.gross, 'var(--green)', 'earn', money(r.gross));
+    bar(t('split.szja'), x, x - r.szja, 'var(--red)', 'ded', '− ' + money(r.szja)); x -= r.szja;
+    bar(t('split.tb'), x, x - r.tb, 'var(--red)', 'ded', '− ' + money(r.tb)); x -= r.tb;
+    if (r.otherDed) { bar(t('split.oth'), x, x - r.otherDed, 'var(--red)', 'ded', '− ' + money(r.otherDed)); x -= r.otherDed; }
+    bar(lbl('ded.net'), 0, r.net, 'var(--blue)', 'pay', money(r.net));
+    if (r.reimb) bar(t('copy.reimb'), r.net, r.net + r.reimb, 'var(--green)', 'pay', '+ ' + money(r.reimb));
+    bar(lbl('sum.due'), 0, r.transferCalc, 'var(--green)', 'pay', money(r.transferCalc));
+    return '<p class="greet">' + esc(t('home.greet')) + '</p><p class="csub">' + esc(t('home.greetSub').replace('{m}', monthName(m.period))) + '</p>' +
+      '<div class="flow"><h3>' + esc(t('home.flow')) + '</h3><div class="wf">' + rows.join('') + '</div></div>' +
+      '<div class="chips">' + cats(m, r).map(function (c) {
+        return '<button type="button" data-go="' + c.id + '"><span style="color:' + COLOR[c.c] + '">' + ic(c.ic) + esc(catTitle(c.id)) + '</span>' +
+          (c.val === null ? checkBadge(c) : '<b class="num ' + (c.sign || '') + '">' + esc(c.val) + '</b>') + '</button>';
+      }).join('') + '</div>';
+  }
+
+  function homeD(m, r) {
+    var chk = cats(m, r)[5];
+    function ln(op, cls, label, sub, val, go) {
+      return '<button type="button" class="ln" data-go="' + go + '"><span class="op ' + cls + '">' + op + '</span><span><b>' + esc(label) + '</b><small>' + esc(sub) + '</small></span>' +
+        '<span class="num ' + cls + '">' + esc(val) + '</span><span class="chev">›</span></button>';
+    }
+    return '<div class="paper"><div class="ph"><b>' + esc(t('home.receipt')) + '</b><span>' + esc(monthName(m.period)) + '</span></div>' +
+      ln('+', 'plus', catTitle('earn'), t('home.sub.earn'), money(r.gross), 'earn') +
+      ln('−', 'minus', catTitle('ded'), t('home.sub.ded'), money(r.dedTotal), 'ded') +
+      ln('=', '', lbl('ded.net'), t('home.sub.net'), money(r.net), 'pay') +
+      ln('+', 'plus', t('copy.reimb'), lbl('pay.travel'), money(r.reimb), 'pay') +
+      '<div class="eq"><b>' + esc(lbl('sum.due')) + '</b><span class="num">' + esc(money(r.transferCalc)) + '</span></div>' +
+      '<button type="button" class="stamp" data-go="check"><span class="' + (chk.bad ? 'bad' : '') + '">' + ic(chk.bad ? 'elteres' : 'ellenorzes') +
+        esc(chk.bad ? t('home.nBad').replace('{n}', chk.bad) : t('home.allOk')) + '</span></button></div>' +
+      '<div class="dmore">' +
+        ln('', '', catTitle('work'), cats(m, r)[0].sub, cats(m, r)[0].val, 'work') +
+        ln('', '', catTitle('bonus'), 'KPI ' + pct(r.bonus.kpi, 1), money(m.earnings.bonus), 'bonus') +
+        ln('', '', lbl('note'), t('home.sub.note'), '', 'note') +
+      '</div>';
+  }
+
+  function tabBar(v) {
+    var tabs = [['home', 'kifizetes', t('tab.home')], ['scan', 'berpapir-beolvasas', t('tab.scan')], ['bonus', 'bonusz', t('home.cat.bonus')],
+      ['check', 'ellenorzes', t('home.cat.check')], ['settings', 'beallitasok', t('nav.settings')]];
+    return '<nav class="tabbar no-print">' + tabs.map(function (b) {
+      var attr = b[0] === 'scan' ? 'data-act="scan"' : 'data-tab="' + b[0] + '"';
+      return '<button type="button" ' + attr + (v === b[0] ? ' aria-current="page"' : '') + '>' + ic(b[1]) + '<span>' + esc(b[2]) + '</span></button>';
+    }).join('') + '</nav>';
+  }
+
+  function settingsHtml() {
+    var st = getStyle();
+    return '<section class="card settings">' +
+      '<h3>' + esc(t('set.style')) + '</h3><p class="intro">' + esc(t('set.styleHelp')) + '</p>' +
+      '<div class="stylepick">' + STYLES.map(function (s) {
+        return '<button type="button" data-style-set="' + s + '" aria-pressed="' + (st === s) + '"><span class="sp sp-' + s + '" aria-hidden="true"><i></i><i></i><i></i></span>' +
+          '<span><b>' + esc(t('style.' + s)) + '</b><small>' + esc(t('style.' + s + '.d')) + '</small></span></button>';
+      }).join('') + '</div>' +
+      '<h3>' + esc(t('theme')) + '</h3>' + themeSwitch() +
+      '<h3>' + esc(t('set.lang')) + '</h3><button type="button" class="lang" data-act="lang">' + ic('nyelv') + esc(t('ctl.lang')) + '</button>' +
+      '<h3>' + esc(t('set.months')) + '</h3><div class="controls">' + newMonthField() + '</div>' +
+      '<h3>' + esc(t('set.data')) + '</h3><div class="btns">' + undoBtn() + dataButtons() + '</div>' +
+      '<p class="privacy">' + ic('adatvedelem') + esc(t('app.privacy')) + '</p>' +
+      '</section>';
+  }
+
+  // ---------- teljes megjelenítés ----------
+  function render() {
+    uid = 0;
+    var m = cur(), r = Calc.compute(m), st = getStyle(), v = currentView();
+    document.documentElement.lang = db.lang;
+    document.documentElement.setAttribute('data-style', st);
+    document.title = t('app.title');
+    var html;
+    if (st === 'classic' && v !== 'settings') {
+      html = classicHtml(m);
+    } else if (v === 'settings') {
+      html = (st === 'classic' ? '' : pagedTop()) + backBar(t('nav.settings'), 'beallitasok') + settingsHtml();
+    } else if (v === 'home') {
+      var home = { A: homeA, B: homeB, C: homeC, D: homeD }[st] || homeA;
+      html = pagedTop() + sampleNote(m) +
+        (st === 'C' ? '' : '<button type="button" class="primary scanbig no-print" data-act="scan">' + ic('berpapir-beolvasas') + esc(t('ctl.scan')) + '</button>') +
+        '<div class="home">' + home(m, r) + '</div>' +
+        '<footer>' + esc(t('app.footer')) + '</footer>';
+    } else {
+      var icons = { work: 'munkaido', earn: 'kereset', ded: 'levonas', bonus: 'bonusz', pay: 'kifizetes', check: 'ellenorzes', note: 'megjegyzes' };
+      var body = sec(v);
+      if (v === 'pay') body = heroHtml() + body;
+      if (v === 'ded') body = body + '<div class="split" data-out="split"></div>';
+      if (v === 'check') body = body + '<button type="button" class="copy primary no-print" data-act="copy">' + ic('masolas') + esc(t('ctl.copy')) + '</button>';
+      html = pagedTop() + backBar(v === 'note' ? lbl('note') : catTitle(v), icons[v]) + sampleNote(m) + '<div class="page">' + body + '</div>' +
+        '<footer>' + esc(t('app.footer')) + '</footer>';
+    }
+    if (st === 'C') html += tabBar(v);
     app.innerHTML = html;
     update();
   }
@@ -461,6 +650,17 @@
     var m = cur();
 
     if (el.hasAttribute('data-speak') || el.hasAttribute('data-speak-sec')) { speak(el); return; }
+    if (el.hasAttribute('data-back')) { back(); return; }
+    if (el.hasAttribute('data-go')) { go(el.getAttribute('data-go')); return; }
+    if (el.hasAttribute('data-tab')) {
+      var tv = el.getAttribute('data-tab');
+      if (tv === currentView()) return;
+      if (tv === 'home') { while (navDepth > 0) { navDepth--; } history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); }
+      else if (currentView() === 'home') go(tv);
+      else { location.replace('#' + tv); }
+      return;
+    }
+    if (el.hasAttribute('data-style-set')) { setStyle(el.getAttribute('data-style-set')); render(); return; }
     if (el.hasAttribute('data-theme-set')) {
       setTheme(el.getAttribute('data-theme-set'));
       app.querySelectorAll('[data-theme-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
