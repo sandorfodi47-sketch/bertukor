@@ -1,0 +1,331 @@
+/* BérTükör – stíluslap. Téma: rendszer szerint (alap), vagy kézzel világos / sötét (html[data-theme]). */
+:root {
+  --bg: #161616;
+  --card: #232323;
+  --card-2: #1b1b1b;
+  --line: #353535;
+  --text: #f2f2f2;
+  --muted: #a8a8a8;
+  --green: #22c55e;
+  --green-bg: rgba(34, 197, 94, .10);
+  --red: #f87171;
+  --red-bg: rgba(248, 113, 113, .10);
+  --amber: #f0b23e;
+  --blue: #60a5fa;
+  --input: #111;
+  --radius: 14px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f4f5f2;
+  --card: #ffffff;
+  --card-2: #f7f7f5;
+  --line: #dedfdb;
+  --text: #1b1d1a;
+  --muted: #5d625b;
+  --green: #15803d;
+  --green-bg: rgba(21, 128, 61, .08);
+  --red: #c0262d;
+  --red-bg: rgba(192, 38, 45, .07);
+  --amber: #a16207;
+  --blue: #1d4ed8;
+  --input: #fff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4f5f2;
+    --card: #ffffff;
+    --card-2: #f7f7f5;
+    --line: #dedfdb;
+    --text: #1b1d1a;
+    --muted: #5d625b;
+    --green: #15803d;
+    --green-bg: rgba(21, 128, 61, .08);
+    --red: #c0262d;
+    --red-bg: rgba(192, 38, 45, .07);
+    --amber: #a16207;
+    --blue: #1d4ed8;
+    --input: #fff;
+    color-scheme: light;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* fejléc */
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
+.brand h1 { font-size: 1.9rem; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+.brand h1 .logo { width: 40px; height: 40px; flex-shrink: 0; }
+.brand h1 .accent { color: var(--green); }
+.top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ikonok: a Codex SVG-i maszkként, így a szövegszínt veszik fel (sötét/világos témában is) */
+.ic { display: inline-block; width: 1.15em; height: 1.15em; flex-shrink: 0; vertical-align: -0.2em; background: currentColor;
+  -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+.card h2 { display: flex; align-items: center; gap: 8px; }
+.card h2 .ic { width: 1.25em; height: 1.25em; color: var(--green); }
+.card.ded h2 .ic { color: var(--red); }
+.card h2 .speak .ic, .card.ded h2 .speak .ic { width: 18px; height: 18px; color: inherit; }
+.card h2 .speak { font-size: 1rem; }
+button .ic { margin-right: 6px; }
+button.speak .ic, button.del .ic, .themes .ic { margin-right: 0; }
+.row .lbl .ic { color: var(--muted); }
+.privacy .ic, .sample .ic { margin-right: 4px; }
+
+/* témaváltó: rendszer / világos / sötét */
+.themes { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); }
+.themes button { min-height: 34px; min-width: 38px; padding: 0 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); }
+.themes button[aria-pressed="true"] { background: var(--card); border-color: var(--line); color: var(--text); }
+.themes .ic { width: 18px; height: 18px; }
+.brand p { margin: 4px 0 0; color: var(--muted); }
+.privacy { font-size: .9rem; color: var(--muted); background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; }
+.sample { display: inline-block; font-size: .85rem; font-weight: 600; color: var(--amber); border: 1px solid var(--amber); border-radius: 999px; padding: 3px 12px; margin: 4px 0 0; }
+
+/* vezérlők */
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.controls label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
+.controls .btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.inline { display: flex; gap: 6px; }
+.inline input { flex: 1; min-width: 0; }
+button, select, input[type=month] {
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 14px; cursor: pointer; min-height: 40px;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+button.danger { color: var(--red); }
+.lang { flex-shrink: 0; }
+
+/* összegző csempék */
+.period { font-size: 1.3rem; margin: 14px 0 10px; text-transform: capitalize; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+.tile { background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.tile .lbl { font-size: .9rem; color: var(--muted); }
+.tile output { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile.due output { color: var(--green); }
+.tile .help { font-size: .8rem; color: var(--muted); }
+output.good { color: var(--green); }
+output.bad { color: var(--red); }
+output.warn { color: var(--amber); }
+
+/* nagy főszám */
+.hero { background: var(--card-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.hero > .lbl { color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.hero output.big { font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.hero > .help { font-size: .85rem; color: var(--muted); }
+.hero .sub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.hero .sub div { display: flex; flex-direction: column; min-width: 0; }
+.hero .sub .lbl { font-size: .82rem; color: var(--muted); }
+.hero .sub output { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+button.copy { margin-top: 14px; background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+button.copy.ok { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* bruttó megoszlás sáv */
+.split { margin: 6px 0 16px; }
+.split .bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.split .bar span { display: block; height: 100%; }
+.split .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); margin-top: 6px; }
+.split .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.c-net { background: var(--green); }
+.c-szja { background: var(--red); }
+.c-tb { background: var(--amber); }
+.c-oth { background: var(--blue); }
+
+/* kártyák */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+.card h2 { font-size: 1.25rem; }
+.card h3 { font-size: 1rem; margin: 14px 0 8px; }
+.intro { color: var(--muted); font-size: .92rem; margin: 6px 0 10px; }
+.note { color: var(--muted); font-size: .85rem; font-style: italic; }
+.rule { font-size: .9rem; font-weight: 600; color: var(--green); margin: 4px 0; }
+.rule.warn { color: var(--amber); }
+
+/* sorok */
+.row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 0 10px 12px; border-top: 1px solid var(--line); border-left: 3px solid transparent; }
+.row .txt { display: flex; flex-direction: column; min-width: 0; }
+.row .lbl { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.row .help { font-size: .84rem; color: var(--muted); }
+.row .val { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.row .val input { width: 9.5em; text-align: right; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 40px; font-variant-numeric: tabular-nums; }
+.row .val input[type=month] { width: 11em; text-align: left; border-radius: 10px; }
+.row .unit { color: var(--muted); font-size: .85rem; min-width: 2.2em; }
+.row output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.plus { border-left-color: var(--green); background: linear-gradient(90deg, var(--green-bg), transparent 60%); }
+.row.plus output { color: var(--green); }
+.row.minus { border-left-color: var(--red); background: linear-gradient(90deg, var(--red-bg), transparent 60%); }
+.row.minus output { color: var(--red); }
+.row.info { border-left-color: var(--blue); }
+.row.paid { border-left-color: var(--blue); }
+.row.calc .lbl { font-weight: 500; }
+.row.total { font-size: 1.05rem; }
+.row.total output { font-size: 1.15rem; font-weight: 700; }
+.row.net output { color: var(--text); }
+.row.total.net output { font-size: 1.3rem; }
+
+/* egyéni tételek */
+.row.extra .txt { flex-direction: row; gap: 6px; align-items: center; }
+.row.extra .txt input { flex: 1; min-width: 0; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 40px; }
+button.del { min-height: 36px; min-width: 36px; padding: 0; color: var(--red); }
+button.add { margin: 8px 0 4px; font-size: .9rem; color: var(--muted); border-style: dashed; }
+
+/* felolvasás gomb */
+button.speak { min-height: 28px; min-width: 28px; padding: 0 6px; font-size: .85rem; line-height: 1; background: transparent; border-color: transparent; color: var(--muted); }
+button.speak:hover, button.speak.on { color: var(--green); border-color: var(--line); }
+
+/* KPI-csúszka és -görbe */
+.slider { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px 12px; }
+.slider input { flex: 1; accent-color: var(--green); }
+.slider output { min-width: 5em; text-align: right; font-weight: 700; }
+.kpichart svg { width: 100%; height: auto; display: block; }
+.kpichart .grid { stroke: var(--line); stroke-width: 1; }
+.kpichart .curve { stroke: var(--green); stroke-width: 3; fill: none; }
+.kpichart .dot { fill: var(--card); stroke: var(--green); stroke-width: 3; }
+.kpichart text { fill: var(--muted); font-size: 12px; }
+
+/* mi lenne, ha */
+.whatif { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.whatif .cell { background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; font-size: .82rem; }
+.whatif .cell span { display: block; color: var(--muted); }
+.whatif .cell strong { font-variant-numeric: tabular-nums; }
+.whatif .cell.active { border-color: var(--green); }
+
+/* ellenőrző táblázat */
+.tablewrap { overflow-x: auto; }
+table.check { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.check th, table.check td { text-align: right; padding: 8px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+table.check th:first-child, table.check td:first-child { text-align: left; }
+table.check th { font-size: .82rem; color: var(--muted); font-weight: 500; }
+.badge { font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+.badge.good { color: var(--green); background: var(--green-bg); }
+.badge.bad { color: var(--red); background: var(--red-bg); }
+.badge.none { color: var(--muted); border: 1px solid var(--line); }
+
+/* elsődleges gomb */
+button.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+button.primary:hover { filter: brightness(1.08); border-color: var(--green); }
+
+/* eredeti szöveg */
+.imp-raw summary { cursor: pointer; font-weight: 600; }
+.imp-raw pre { white-space: pre-wrap; word-break: break-word; font-size: .82rem; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 320px; overflow: auto; }
+
+/* beolvasó ablak */
+body.imp-open { overflow: hidden; }
+.imp-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .6); overflow-y: auto; padding: 16px; }
+.imp-overlay.drag .imp-drop { border-color: var(--green); background: var(--green-bg); }
+.imp-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); max-width: 640px; margin: 24px auto; padding: 18px; }
+.imp-box.wide { max-width: 1200px; }
+.imp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.imp-head h2 { font-size: 1.3rem; }
+.imp-x { font-size: 1.4rem; line-height: 1; min-width: 40px; padding: 0; }
+.imp-x .ic { transform: rotate(45deg); margin: 0; }
+.imp-head h2 { display: flex; align-items: center; gap: 8px; }
+.imp-head h2 .ic { color: var(--green); }
+.badge .ic { width: 1em; height: 1em; margin-right: 2px; }
+.imp-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border: 2px dashed var(--line); border-radius: var(--radius); padding: 32px 16px; cursor: pointer; }
+.imp-drop:hover { border-color: var(--muted); }
+.imp-drop input { max-width: 100%; }
+.imp-drop span { color: var(--muted); font-size: .9rem; }
+.imp-drop.busy { opacity: .5; pointer-events: none; }
+.imp-progress { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: .9rem; }
+.imp-progress progress { width: 100%; height: 10px; accent-color: var(--green); }
+.imp-err { color: var(--red); font-weight: 600; }
+.imp-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px; align-items: start; }
+.imp-preview { position: sticky; top: 0; }
+.imp-pages { display: flex; flex-direction: column; gap: 8px; max-height: 75vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.imp-page { width: 100%; height: auto; display: block; }
+.imp-file { color: var(--muted); font-size: .82rem; word-break: break-all; }
+.imp-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.imp-period label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.imp-exists { color: var(--amber); font-size: .85rem; }
+.imp-warn { color: var(--amber); font-size: .9rem; font-weight: 600; }
+.imp-layout { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 10px; font-size: .92rem; }
+.imp-layout select { background: var(--input); border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 36px; margin-left: 6px; }
+.imp-layout small { color: var(--muted, inherit); opacity: .8; }
+.imp-alert { border: 1px solid var(--red); background: var(--red-bg); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; color: var(--red); font-weight: 600; font-size: .92rem; }
+.imp-alert p { margin: 4px 0; }
+.imp-amt { display: flex; flex-direction: column; gap: 4px; }
+.imp-amt .imp-pick { font-size: .8rem; min-height: 30px; padding: 3px 4px; }
+.imp-row.suspicious { border-left-color: var(--red); background: var(--red-bg); }
+.imp-sus { display: block; color: var(--red); font-weight: 600; }
+.imp-rows { display: flex; flex-direction: column; }
+.imp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 8.5em minmax(0, 13em); gap: 8px; align-items: center; padding: 8px 0 8px 10px; border-top: 1px solid var(--line); border-left: 3px solid transparent; }
+.imp-row.plus { border-left-color: var(--green); }
+.imp-row.minus { border-left-color: var(--red); }
+.imp-row.info { border-left-color: var(--blue); }
+.imp-row.unmatched { border-left-color: var(--amber); background: rgba(240, 178, 62, .08); }
+.imp-row.off .imp-src, .imp-row.off input[type=number] { opacity: .55; }
+.imp-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); }
+.imp-row input[type=text], .imp-row input[type=number], .imp-row select { width: 100%; background: var(--input); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+.imp-row select { border-radius: 8px; padding: 6px; }
+.imp-row input[type=number] { text-align: right; font-variant-numeric: tabular-nums; }
+.imp-src { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.imp-src small { color: var(--muted); font-size: .76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.imp-totals div { background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 3px; }
+.imp-totals span, .imp-totals small { color: var(--muted); font-size: .82rem; }
+.imp-totals strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.imp-totals .badge { align-self: flex-start; }
+.imp-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+@media (max-width: 860px) {
+  .imp-grid { grid-template-columns: 1fr; }
+  .imp-preview { position: static; }
+  .imp-pages { max-height: 45vh; }
+  .imp-row { grid-template-columns: auto minmax(0, 1fr); }
+  .imp-row input[type=number], .imp-row select { grid-column: 2; }
+  .imp-totals { grid-template-columns: 1fr; }
+  .imp-overlay { padding: 0; }
+  .imp-box { margin: 0; border-radius: 0; min-height: 100%; }
+}
+
+textarea { width: 100%; margin-top: 8px; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 20px; }
+[hidden] { display: none !important; }
+
+/* telefon */
+@media (max-width: 640px) {
+  .controls { grid-template-columns: 1fr; }
+  .hero .sub { grid-template-columns: 1fr 1fr; }
+  .row { grid-template-columns: 1fr; gap: 6px; }
+  .row .val { justify-content: flex-start; }
+  .row .val input { flex: 1; width: auto; }
+  .whatif { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* nyomtatás */
+@media print {
+  :root, :root[data-theme] { --bg: #fff; --card: #fff; --card-2: #fff; --text: #000; --muted: #444; --line: #ccc; --input: #fff; }
+  .no-print, button, .slider { display: none !important; }
+  .card { break-inside: avoid; }
+  .row .val input { border: none; }
+}
+
+/* ---------- iPhone (17 / 17 Pro: 402 pt széles, Dynamic Island, alsó sáv) ---------- */
+html { -webkit-tap-highlight-color: transparent; }
+body {
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.wrap { padding-top: max(16px, env(safe-area-inset-top)); }
+@supports (-webkit-touch-callout: none) {
+  /* iOS Safari ne nagyítson rá a mezőkre koppintáskor (16 px alatt nagyít) */
+  input, select, textarea { font-size: 16px !important; }
+}
+button, .themes button { touch-action: manipulation; }
+@media (max-width: 480px) {
+  .imp-box { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .imp-row { grid-template-columns: auto minmax(0, 1fr); }
+  .imp-row .imp-amt, .imp-row > select { grid-column: 2; }
+  .imp-actions { position: sticky; bottom: 0; background: var(--card); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+}

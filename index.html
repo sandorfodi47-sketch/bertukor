@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BérTükör">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="BérTükör – átlátható, alkalmazottbarát bérjegyzék és bérellenőrző">
+  <title>BérTükör</title>
+  <link rel="icon" href="assets/logo/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/logo/bertukor-logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/logo/bertukor-icon-512.png">
+  <script>
+    // a választott téma azonnal, villanás nélkül (rendszer / világos / sötét)
+    try { var th = localStorage.getItem('bertukor.theme'); if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app" class="wrap">
+    <noscript>A BérTükör működéséhez JavaScript szükséges. / PayMirror needs JavaScript.</noscript>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/bonus.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/sample.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/parse.js"></script>
+  <script src="/bertukor/vendor/tesseract/tesseract.min.js"></script>
+  <script src="js/importer.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // offline működés a feltöltött változatban (helyi fejlesztésnél nem kell)
+    if ('serviceWorker' in navigator && !/^(127.0.0.1|localhost)$/.test(location.hostname)) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>

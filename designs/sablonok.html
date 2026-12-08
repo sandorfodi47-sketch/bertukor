@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BérTükör – kinézet-tervek</title>
+<link rel="icon" href="/bertukor/assets/logo/favicon.ico">
+<style>
+:root {
+  --bg: #0f1012; --panel: #17181b; --card: #1f2024; --card2: #26272c; --line: #33343a;
+  --text: #f3f4f1; --muted: #a3a6a0; --green: #22c55e; --green-bg: rgba(34,197,94,.12);
+  --red: #f87171; --red-bg: rgba(248,113,113,.12); --amber: #f0b23e; --blue: #60a5fa; color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme=dark]) { --bg: #eef0ec; --panel: #f7f8f5; --card: #fff; --card2: #f4f5f2; --line: #dcdfd8;
+    --text: #1b1d1a; --muted: #5d625b; --green: #15803d; --green-bg: rgba(21,128,61,.09); --red: #c0262d; --red-bg: rgba(192,38,45,.08);
+    --amber: #a16207; --blue: #1d4ed8; color-scheme: light; }
+}
+:root[data-theme=light] { --bg: #eef0ec; --panel: #f7f8f5; --card: #fff; --card2: #f4f5f2; --line: #dcdfd8;
+  --text: #1b1d1a; --muted: #5d625b; --green: #15803d; --green-bg: rgba(21,128,61,.09); --red: #c0262d; --red-bg: rgba(192,38,45,.08);
+  --amber: #a16207; --blue: #1d4ed8; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.ic { display: inline-block; width: 20px; height: 20px; flex-shrink: 0; background: currentColor;
+  -webkit-mask: var(--src) center/contain no-repeat; mask: var(--src) center/contain no-repeat; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plus { color: var(--green); } .minus { color: var(--red); }
+
+/* oldal */
+.page { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+.page > header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.page h1 { margin: 0; font-size: 1.6rem; display: flex; gap: 10px; align-items: center; }
+.page h1 img { width: 36px; height: 36px; }
+.page .lead { color: var(--muted); margin: 6px 0 16px; max-width: 760px; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pick button { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; font-weight: 600; }
+.pick button[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #fff; }
+.themebtn { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; }
+.stage { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 28px; align-items: start; }
+.about { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+.about h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.about ul { padding-left: 20px; margin: 8px 0; }
+.about li { margin: 4px 0; }
+.about .tag { display: inline-block; font-size: .8rem; font-weight: 700; color: var(--green); background: var(--green-bg); border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+.about h3 { font-size: .95rem; margin: 14px 0 4px; color: var(--muted); }
+.hint { color: var(--muted); font-size: .88rem; }
+@media (max-width: 860px) { .stage { grid-template-columns: 1fr; } .phone { margin: 0 auto; } }
+
+/* telefonkeret */
+.phone { width: 390px; max-width: 100%; height: 780px; border-radius: 42px; border: 10px solid #000; background: var(--panel);
+  box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.screen { flex: 1; overflow-y: auto; position: relative; }
+.view { animation: slide .22s ease; padding: 16px 16px 24px; }
+.view.back { animation: slideBack .22s ease; }
+@keyframes slide { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slideBack { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* közös elemek */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; }
+.brand img { width: 28px; height: 28px; }
+.brand b { color: var(--green); }
+.month { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: .85rem; display: inline-flex; gap: 6px; align-items: center; }
+.backbar { display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; position: sticky; top: -16px; padding: 12px 0 8px; background: var(--panel); z-index: 2; }
+.backbtn { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px 7px 10px; font-weight: 600; }
+.backbtn .ic { width: 18px; height: 18px; }
+.backbar h2 { margin: 0; font-size: 1.15rem; display: flex; gap: 8px; align-items: center; }
+.speak { margin-left: auto; background: transparent; border: 1px solid var(--line); border-radius: 999px; width: 36px; height: 36px; display: grid; place-items: center; color: var(--muted); }
+.speak .ic { width: 18px; height: 18px; }
+.detail-total { border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.detail-total span { color: var(--muted); font-size: .85rem; }
+.detail-total strong { display: block; font-size: 1.9rem; line-height: 1.15; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 12px; border-left: 3px solid transparent; border-top: 1px solid var(--line); }
+.item.p { border-left-color: var(--green); } .item.m { border-left-color: var(--red); } .item.i { border-left-color: var(--blue); }
+.item b { font-weight: 600; }
+.item small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.item .num { font-weight: 700; }
+.badge { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; }
+.badge.ok { color: var(--green); background: var(--green-bg); } .badge.bad { color: var(--red); background: var(--red-bg); }
+.note { color: var(--muted); font-size: .82rem; margin-top: 10px; }
+.cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 14px; padding: 13px; background: var(--green); color: #fff; font-weight: 700; margin-top: 12px; }
+
+/* ===== A) Lista ===== */
+.tA .hero { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-bottom: 14px; }
+.tA .hero span { color: var(--muted); font-size: .88rem; }
+.tA .hero strong { display: block; font-size: 2.4rem; color: var(--green); line-height: 1.1; margin: 2px 0 8px; }
+.tA .hero .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; font-size: .85rem; color: var(--muted); }
+.tA .hero .row2 b { display: block; color: var(--text); font-size: 1rem; }
+.tA .menu { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.tA .menu button { width: 100%; display: grid; grid-template-columns: 36px 1fr auto 16px; gap: 10px; align-items: center; text-align: left;
+  padding: 13px 14px; background: transparent; border: 0; border-top: 1px solid var(--line); }
+.tA .menu button:first-child { border-top: 0; }
+.tA .menu .icw { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--card2); }
+.tA .menu small { display: block; color: var(--muted); font-size: .78rem; }
+.tA .chev { color: var(--muted); }
+
+/* ===== B) Csempék ===== */
+.tB .sum { text-align: center; padding: 8px 0 14px; }
+.tB .sum span { color: var(--muted); }
+.tB .sum strong { display: block; font-size: 2.5rem; line-height: 1.1; }
+.tB .sum .st { display: inline-flex; gap: 6px; align-items: center; margin-top: 6px; }
+.tB .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tB .tile { text-align: left; border-radius: 20px; padding: 14px; border: 1px solid var(--line); background: var(--card); min-height: 122px;
+  display: flex; flex-direction: column; justify-content: space-between; }
+.tB .tile .ic { width: 28px; height: 28px; }
+.tB .tile b { display: block; font-size: .95rem; margin-top: 8px; }
+.tB .tile .num { font-size: 1.15rem; font-weight: 800; }
+.tB .tile.g { background: linear-gradient(160deg, var(--green-bg), var(--card) 70%); } .tB .tile.g .ic { color: var(--green); }
+.tB .tile.r { background: linear-gradient(160deg, var(--red-bg), var(--card) 70%); } .tB .tile.r .ic { color: var(--red); }
+.tB .tile.n .ic { color: var(--blue); } .tB .tile.a .ic { color: var(--amber); }
+.tB .tile.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; }
+
+/* ===== C) Alsó menüsoros app ===== */
+.tC .greet { font-size: 1.35rem; font-weight: 800; margin: 2px 0 2px; }
+.tC .sub { color: var(--muted); font-size: .88rem; margin-bottom: 12px; }
+.tC .flow { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
+.tC .flow h3 { margin: 0 0 10px; font-size: .95rem; }
+.tC .wf { display: flex; flex-direction: column; gap: 7px; }
+.tC .wf button { display: grid; grid-template-columns: 104px 1fr auto; align-items: center; gap: 8px; background: transparent; border: 0; padding: 4px 0; text-align: left; font-size: .85rem; }
+.tC .wf .bar { height: 22px; border-radius: 7px; position: relative; background: var(--card2); }
+.tC .wf .bar i { position: absolute; top: 0; bottom: 0; border-radius: 7px; }
+.tC .wf .num { font-weight: 700; font-size: .85rem; }
+.tC .chips { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px 4px; }
+.tC .chips button { flex-shrink: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: left; min-width: 128px; }
+.tC .chips span { display: block; font-size: .78rem; color: var(--muted); }
+.tC .chips b { font-size: 1rem; }
+.tabbar { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--card); padding: 6px 4px 10px; }
+.tabbar button { background: transparent; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .68rem; color: var(--muted); padding: 4px 0; }
+.tabbar button[aria-current=true] { color: var(--green); font-weight: 700; }
+
+/* ===== D) Nyugta ===== */
+.tD .paper { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; position: relative; }
+.tD .paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 18px;
+  background: radial-gradient(circle at 9px 0, transparent 8px, var(--card) 8.5px) repeat-x; background-size: 18px 18px; }
+.tD .ph { text-align: center; border-bottom: 2px dashed var(--line); padding-bottom: 10px; margin-bottom: 6px; }
+.tD .ph b { font-size: 1.05rem; }
+.tD .ph span { display: block; color: var(--muted); font-size: .82rem; }
+.tD .ln { width: 100%; display: grid; grid-template-columns: 26px 1fr auto 14px; gap: 8px; align-items: center; background: transparent; border: 0;
+  padding: 11px 2px; text-align: left; border-bottom: 1px dotted var(--line); }
+.tD .ln .op { font-weight: 900; font-size: 1.1rem; text-align: center; }
+.tD .ln .num { font-weight: 700; }
+.tD .ln small { display: block; color: var(--muted); font-size: .76rem; }
+.tD .eq { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 2px 4px; border-top: 3px double var(--line); margin-top: 6px; }
+.tD .eq b { font-size: 1.05rem; } .tD .eq .num { font-size: 1.7rem; font-weight: 900; color: var(--green); }
+.tD .stamp { margin-top: 18px; text-align: center; }
+.tD .stamp span { display: inline-flex; gap: 6px; align-items: center; border: 2px solid var(--green); color: var(--green); border-radius: 10px; padding: 6px 14px; font-weight: 800; transform: rotate(-3deg); }
+.tD .stamp span.bad { border-color: var(--red); color: var(--red); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1><img src="/bertukor/assets/logo/bertukor-logo.svg" alt="">BérTükör – kinézet-tervek</h1>
+    <button class="themebtn" id="theme">☀ / 🌙 téma váltása</button>
+  </header>
+  <p class="lead">Négy terv ugyanarra a tartalomra. Mindegyikben működik a lapozás: a kezdőlapon bökj rá egy témára (például a <b>Levonásokra</b>), és külön oldalon nyílik meg, rajta <b>← Vissza</b> gombbal. A számok kitaláltak, csak mintaadatok.</p>
+  <div class="pick" id="pick"></div>
+  <div class="stage">
+    <div class="phone"><div class="screen" id="screen"></div><div id="tabbar"></div></div>
+    <div class="about" id="about"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // ---- kitalált mintaadatok ----
+  var D = {
+    month: '2026. október',
+    work: [['Szerződés szerinti munkaidő', '168 óra', 'Ennyit kell dolgoznod a szerződés szerint.'], ['Ledolgozott munkaidő', '152 óra', 'Ennyit dolgoztál ténylegesen.'],
+      ['Túlóra', '6 óra', 'A beosztáson felül ledolgozott órák.'], ['Szabadság', '1 nap', 'Fizetett szabadság.'], ['Betegszabadság', '1 nap', 'A munkáltató fizeti, a távolléti díj 70%-a.']],
+    earn: [['Alapbér', 420000, 'A szerződés szerinti havi bér.'], ['Túlóradíj', 18000, 'Túlórák díja pótlékkal.'], ['Délutáni műszakpótlék', 21000, '18–22 óra között legalább 15%.'],
+      ['Egyéb pótlék', 6000, 'Hétvégi, ünnepnapi stb.'], ['Havi bónusz', 30000, 'Üzemi bónusz a bérpapíron.'], ['Korábbi kompenzáció', 5000, 'Korábbi hónap rendezése.']],
+    ded: [['SZJA (15%)', 75000, 'Személyi jövedelemadó.'], ['TB-járulék (18,5%)', 92500, 'Nyugdíj és egészségügyi ellátás.'], ['Szakszervezeti tagdíj', 2500, 'Egyéni levonás.']],
+    pay: [['Nettó bér', 330000, 'Bruttó − levonások.'], ['Utazási költségtérítés', 12000, 'Adómentes, nem része a bruttónak.']],
+    gross: 500000, dedT: 170000, net: 330000, reimb: 12000, due: 342000, paid: 342000,
+    bonus: { kpi: '88,33%', vs: ['88%', '92%', '85%'], base: 35417, red: 7083, due: 28334, paid: 30000, abs: 1 }
+  };
+  var CATS = [
+    { id: 'work', t: 'Munkaidő', ic: 'munkaido', c: 'n', val: '152 óra', sub: '6 óra túlóra' },
+    { id: 'earn', t: 'Kereset', ic: 'kereset', c: 'g', val: D.gross, sub: 'bruttó, 6 tétel' },
+    { id: 'ded', t: 'Levonások', ic: 'levonas', c: 'r', val: -D.dedT, sub: 'SZJA, TB, egyéb' },
+    { id: 'bonus', t: 'Üzemi bónusz', ic: 'bonusz', c: 'a', val: D.bonus.paid, sub: 'KPI ' + D.bonus.kpi },
+    { id: 'pay', t: 'Kifizetés', ic: 'kifizetes', c: 'g', val: D.due, sub: 'nettó + térítés' },
+    { id: 'check', t: 'Ellenőrzés', ic: 'ellenorzes', c: 'n', val: null, sub: '1 eltérés' }
+  ];
+  function ic(n) { return '<span class="ic" aria-hidden="true" style="--src:url(/bertukor/assets/icons/' + n + '.svg)"></span>'; }
+  function ft(v) { return (v < 0 ? '− ' : '') + Math.abs(Math.round(v)).toLocaleString('hu-HU') + ' Ft'; }
+  function cat(id) { return CATS.filter(function (c) { return c.id === id; })[0]; }
+
+  // ---- részletoldalak (minden tervben ugyanaz a tartalom, a terv stílusával) ----
+  function list(rows, cls) {
+    return rows.map(function (r) {
+      return '<div class="item ' + cls + '"><b>' + r[0] + '</b><span class="num ' + (cls === 'p' ? 'plus' : cls === 'm' ? 'minus' : '') + '">' +
+        (typeof r[1] === 'number' ? (cls === 'm' ? '− ' : '') + ft(r[1]) : r[1]) + '</span><small>' + r[2] + '</small></div>';
+    }).join('');
+  }
+  function detail(id) {
+    var c = cat(id), h = '';
+    if (id === 'work') h = list(D.work, 'i');
+    if (id === 'earn') h = tot('Bruttó összesen', ft(D.gross), 'plus', 'green') + list(D.earn, 'p');
+    if (id === 'ded') h = tot('Levonások összesen', '− ' + ft(D.dedT), 'minus', 'red') + list(D.ded, 'm') +
+      '<p class="note">Ha a bérpapíron más szerepel, mint a számított 15% vagy 18,5%, az Ellenőrzés oldal jelzi.</p>';
+    if (id === 'bonus') h = tot('Járó bónusz', ft(D.bonus.due), 'plus', 'green') +
+      list([['Value Stream 1–2–3', D.bonus.vs.join(' · '), 'A három gyártósor teljesítése.'], ['Üzemi KPI (átlag)', D.bonus.kpi, 'Ez határozza meg a bónuszt.'],
+        ['Számított bónusz', ft(D.bonus.base), '80% → 25 000, 90% → 37 500, 100% → 50 000 Ft.'], ['Igazolt hiányzás', D.bonus.abs + ' nap', 'Naponta 20% csökkentés.']], 'i') +
+      list([['Csökkentés', D.bonus.red, '1 nap × 20%.']], 'm') + list([['Kifizetett (bérpapír)', D.bonus.paid, 'Eltér a járótól: +1 666 Ft.']], 'p');
+    if (id === 'pay') h = tot('Várható banki utalás', ft(D.due), 'plus', 'green') + list(D.pay, 'p') +
+      list([['Tényleges utalás', D.paid, 'A bankszámlakivonat szerint.']], 'i');
+    if (id === 'check') h = ['Bónusz|28 334|30 000|bad|+1 666 Ft', 'SZJA|75 000|75 000|ok|', 'TB-járulék|92 500|92 500|ok|', 'Banki utalás|342 000|342 000|ok|'].map(function (s) {
+      var p = s.split('|');
+      return '<div class="item ' + (p[3] === 'ok' ? 'p' : 'm') + '"><b>' + p[0] + '</b><span class="badge ' + p[3] + '">' + (p[3] === 'ok' ? '✓ Egyezik' : '! Eltér ' + p[4]) + '</span>' +
+        '<small>Számított: ' + p[1] + ' Ft · Bérpapír: ' + p[2] + ' Ft</small></div>';
+    }).join('') + '<button class="cta">' + ic('masolas') + 'Elszámolás másolása a bérszámfejtésnek</button>';
+    return '<div class="backbar"><button class="backbtn" data-go="home">' + ic('visszaallitas') + 'Vissza</button><h2>' + ic(c.ic) + c.t + '</h2>' +
+      '<button class="speak" title="Felolvasás">' + ic('felolvasas') + '</button></div>' + h;
+  }
+  function tot(label, val, cls, col) {
+    return '<div class="detail-total" style="background:var(--' + col + '-bg)"><span>' + label + '</span><strong class="num ' + cls + '">' + val + '</strong></div>';
+  }
+  function top() {
+    return '<div class="topbar"><div class="brand"><img src="/bertukor/assets/logo/bertukor-logo.svg" alt=""><span>Bér<b>Tükör</b></span></div><span class="month">' + ic('honap') + D.month + '</span></div>';
+  }
+
+  // ---- a négy terv kezdőlapja ----
+  var T = {
+    A: {
+      name: 'A) Lista', cls: 'tA',
+      home: function () {
+        return top() + '<div class="hero"><span>Várható banki utalás</span><strong class="num">' + ft(D.due) + '</strong>' +
+          '<div class="row2"><div>Bruttó<b class="num">' + ft(D.gross) + '</b></div><div>Nettó<b class="num">' + ft(D.net) + '</b></div></div></div>' +
+          '<div class="menu">' + CATS.map(function (c) {
+            var col = c.c === 'g' ? 'var(--green)' : c.c === 'r' ? 'var(--red)' : c.c === 'a' ? 'var(--amber)' : 'var(--blue)';
+            return '<button data-go="' + c.id + '"><span class="icw" style="color:' + col + '">' + ic(c.ic) + '</span><span><b>' + c.t + '</b><small>' + c.sub + '</small></span>' +
+              '<span class="num ' + (typeof c.val === 'number' ? (c.val < 0 ? 'minus' : 'plus') : '') + '">' + (c.val === null ? '<span class="badge bad">1 eltérés</span>' : typeof c.val === 'number' ? ft(c.val) : c.val) + '</span>' +
+              '<span class="chev">›</span></button>';
+          }).join('') + '</div><button class="cta">' + ic('berpapir-beolvasas') + 'Bérpapír beolvasása</button>';
+      },
+      about: '<span class="tag">Egyszerű, megszokott</span><h2>A) Lista</h2><p>Felül egy nagy szám: mennyi érkezik a számládra. Alatta egy rövid lista a témákkal, mindegyiknél ott az összeg. Rábökve megnyílik a részletes oldal.</p>' +
+        '<h3>Előnyök</h3><ul><li>A legkönnyebben érthető, olyan, mint egy banki alkalmazás.</li><li>Egy képernyőn látszik minden fontos összeg.</li><li>Gépen is jól mutat: a lista bal oldalt, a részletek jobb oldalt nyílnak.</li></ul>' +
+        '<h3>Hátrány</h3><ul><li>Kevésbé látványos.</li></ul>'
+    },
+    B: {
+      name: 'B) Csempék', cls: 'tB',
+      home: function () {
+        return top() + '<div class="sum"><span>Várható banki utalás</span><strong class="num plus">' + ft(D.due) + '</strong>' +
+          '<span class="st"><span class="badge ok">✓ Megérkezett</span><span class="badge bad">! 1 eltérés</span></span></div>' +
+          '<div class="tiles">' + CATS.map(function (c) {
+            return '<button class="tile ' + c.c + (c.id === 'check' ? '' : '') + '" data-go="' + c.id + '">' + ic(c.ic) + '<span><b>' + c.t + '</b>' +
+              '<span class="num ' + (typeof c.val === 'number' ? (c.val < 0 ? 'minus' : '') : '') + '">' + (c.val === null ? '1 eltérés' : typeof c.val === 'number' ? ft(c.val) : c.val) + '</span></span></button>';
+          }).join('') + '<button class="tile wide n">' + ic('berpapir-beolvasas') + '<b style="margin:0">Új bérpapír beolvasása</b></button></div>';
+      },
+      about: '<span class="tag">Nagy, színes gombok</span><h2>B) Csempék</h2><p>Hat nagy, színkódolt csempe: zöld a pénz, ami jár, piros a levonás, sárga a bónusz. Telefonon hüvelykujjal kényelmes.</p>' +
+        '<h3>Előnyök</h3><ul><li>Ránézésre látszik a színekből, mi jó és mi levonás.</li><li>Nagy érintési felületek, idősebbeknek is könnyű.</li><li>Felül azonnal látszik, megérkezett-e a pénz, és van-e eltérés.</li></ul>' +
+        '<h3>Hátrány</h3><ul><li>Gépen sok üres hely maradhat, ha nem rendezzük át.</li></ul>'
+    },
+    C: {
+      name: 'C) Alkalmazás alsó menüvel', cls: 'tC', tabs: true,
+      home: function () {
+        function bar(label, from, to, col, id, val) {
+          return '<button data-go="' + id + '"><span>' + label + '</span><span class="bar"><i style="left:' + from + '%;width:' + (to - from) + '%;background:' + col + '"></i></span><span class="num">' + val + '</span></button>';
+        }
+        var g = D.gross, s = function (v) { return (v / g * 100).toFixed(1); };
+        return top() + '<div class="greet">Szia, Sándor!</div><div class="sub">Itt a ' + D.month + ' béred útja, a bruttótól a számládig.</div>' +
+          '<div class="flow"><h3>Honnan hová megy a pénz?</h3><div class="wf">' +
+          bar('Bruttó', 0, 100, 'var(--green)', 'earn', ft(g)) +
+          bar('SZJA', s(g - 75000), 100, 'var(--red)', 'ded', '− 75 000') +
+          bar('TB-járulék', s(g - 167500), s(g - 75000), 'var(--red)', 'ded', '− 92 500') +
+          bar('Egyéb levonás', s(g - 170000), s(g - 167500), 'var(--red)', 'ded', '− 2 500') +
+          bar('Nettó', 0, s(D.net), 'var(--green)', 'pay', ft(D.net)) +
+          bar('+ Térítés', s(D.net), s(D.due), 'var(--blue)', 'pay', '+ 12 000') +
+          bar('Utalás', 0, s(D.due), 'var(--green)', 'pay', ft(D.due)) +
+          '</div></div><div class="chips">' + CATS.filter(function (c) { return c.id !== 'earn' && c.id !== 'ded'; }).map(function (c) {
+            return '<button data-go="' + c.id + '"><span>' + c.t + '</span><b class="num">' + (c.val === null ? '1 eltérés' : typeof c.val === 'number' ? ft(c.val) : c.val) + '</b></button>';
+          }).join('') + '</div>';
+      },
+      about: '<span class="tag">Igazi telefonos app</span><h2>C) Alkalmazás alsó menüvel</h2><p>Olyan, mint egy mai mobilalkalmazás: alul állandó menüsor (Áttekintés, Bérpapír, Bónusz, Ellenőrzés, Több). Az áttekintő oldalon egy „vízesés” mutatja, hogyan lesz a bruttóból utalás. Bármelyik sávra rábökve megnyílik a részlet.</p>' +
+        '<h3>Előnyök</h3><ul><li>A hosszú távú tervhez (iPhone, Android, bejelentkezés, név szerinti köszönés) ez illik a legjobban.</li><li>A vízesés a leglátványosabb magyarázat arra, hová megy a pénz.</li><li>A fő részek egy érintésre elérhetők bárhonnan.</li></ul>' +
+        '<h3>Hátrány</h3><ul><li>Kicsit több tanulást igényel, mint az A).</li></ul>'
+    },
+    D: {
+      name: 'D) Nyugta (bérpapír-tükör)', cls: 'tD',
+      home: function () {
+        function ln(op, cls, t, sub, v, id) {
+          return '<button class="ln" data-go="' + id + '"><span class="op ' + cls + '">' + op + '</span><span><b>' + t + '</b><small>' + sub + '</small></span><span class="num ' + cls + '">' + v + '</span><span class="chev">›</span></button>';
+        }
+        return top() + '<div class="paper"><div class="ph"><b>Bérelszámolás</b><span>' + D.month + ' · MINTA</span></div>' +
+          ln('+', 'plus', 'Kereset (bruttó)', 'alapbér, pótlékok, bónusz', ft(D.gross), 'earn') +
+          ln('−', 'minus', 'Levonások', 'SZJA, TB-járulék, tagdíj', '− ' + ft(D.dedT), 'ded') +
+          ln('=', '', 'Nettó bér', 'ennyi a béred adózás után', ft(D.net), 'pay') +
+          ln('+', 'plus', 'Térítések', 'utazás', ft(D.reimb), 'pay') +
+          '<div class="eq"><b>Utalás a számládra</b><span class="num">' + ft(D.due) + '</span></div>' +
+          '<button class="ln" data-go="bonus"><span class="op">★</span><span><b>Bónusz részletei</b><small>KPI ' + D.bonus.kpi + ', 1 nap hiányzás</small></span><span class="num">' + ft(D.bonus.paid) + '</span><span class="chev">›</span></button>' +
+          '<button class="ln" data-go="work"><span class="op">◷</span><span><b>Munkaidő</b><small>152 óra + 6 óra túlóra</small></span><span class="num">152 óra</span><span class="chev">›</span></button>' +
+          '</div><div class="stamp"><span>✓ Utalás egyezik</span> <span class="bad" data-go="check" role="button">! Bónusz eltér</span></div>';
+      },
+      about: '<span class="tag">A név szó szerint: tükör</span><h2>D) Nyugta (bérpapír-tükör)</h2><p>A kezdőlap egy letisztult „nyugta”: <b>+ kereset − levonások = nettó + térítések = utalás</b>. Pont úgy olvasható, mint egy számla, csak érthetően. Minden sorra rábökve megnyílik a részlet, alul pecsét mutatja, mi egyezik és mi nem.</p>' +
+        '<h3>Előnyök</h3><ul><li>Az egész bér egy egyszerű összeadás-kivonásként látszik, matek nélkül is érthető.</li><li>Kinyomtatva is szép, papíron is megmutatható a bérszámfejtésnek.</li><li>A „tükör” ötlet itt jön ki a legjobban.</li></ul>' +
+        '<h3>Hátrány</h3><ul><li>A sok részlet a második szintre kerül.</li></ul>'
+    }
+  };
+
+  var curT = 'A', view = 'home', tab = 'home';
+  var screen = document.getElementById('screen');
+  function render(dir) {
+    var t = T[curT];
+    screen.className = 'screen ' + t.cls;
+    screen.innerHTML = '<div class="view ' + (dir === 'back' ? 'back' : '') + '">' + (view === 'home' ? t.home() : detail(view)) + '</div>';
+    screen.scrollTop = 0;
+    document.getElementById('about').innerHTML = t.about + '<p class="hint">Próbáld ki: bökj rá a <b>Levonásokra</b> vagy bármelyik témára, majd a <b>← Vissza</b> gombra.</p>';
+    var tb = document.getElementById('tabbar');
+    if (t.tabs) {
+      var tabs = [['home', 'Áttekintés', 'kpi'], ['earn', 'Bérpapír', 'berpapir-beolvasas'], ['bonus', 'Bónusz', 'bonusz'], ['check', 'Ellenőrzés', 'ellenorzes'], ['work', 'Több', 'beallitasok']];
+      tb.className = 'tabbar ' + t.cls;
+      tb.innerHTML = tabs.map(function (x) {
+        return '<button data-go="' + x[0] + '" aria-current="' + (view === x[0] || (x[0] === 'home' && view === 'home')) + '">' + ic(x[2]) + x[1] + '</button>';
+      }).join('');
+    } else { tb.className = ''; tb.innerHTML = ''; }
+    document.querySelectorAll('#pick button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === curT); });
+  }
+  document.getElementById('pick').innerHTML = Object.keys(T).map(function (k) { return '<button data-t="' + k + '">' + T[k].name + '</button>'; }).join('');
+  document.addEventListener('click', function (e) {
+    var p = e.target.closest('[data-t]');
+    if (p) { curT = p.dataset.t; view = 'home'; render(); return; }
+    var g = e.target.closest('[data-go]');
+    if (g) { var to = g.dataset.go; var back = to === 'home'; view = to; render(back ? 'back' : ''); }
+  });
+  document.getElementById('theme').onclick = function () {
+    var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark';
+  };
+  render();
+})();
+</script>
+</body>
+</html>
