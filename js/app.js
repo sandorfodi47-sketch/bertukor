@@ -233,9 +233,9 @@
 
   // ---------- stílusok és oldalak ----------
   var STYLE_KEY = 'bertukor.style';
-  var STYLES = ['A', 'B', 'C', 'D', 'classic'];
+  var STYLES = ['E', 'A', 'B', 'C', 'D', 'classic'];
   function getStyle() {
-    try { var v = localStorage.getItem(STYLE_KEY); return STYLES.indexOf(v) >= 0 ? v : 'A'; } catch (e) { return 'A'; }
+    try { var v = localStorage.getItem(STYLE_KEY); return STYLES.indexOf(v) >= 0 ? v : 'E'; } catch (e) { return 'E'; }
   }
   function setStyle(v) {
     try { localStorage.setItem(STYLE_KEY, v); } catch (e) { /* nincs tárhely */ }
@@ -253,7 +253,8 @@
     if (navDepth > 0) { navDepth--; history.back(); }
     else if (location.hash) { history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); }
   }
-  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { sheet = null; render(); window.scrollTo(0, 0); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet) { sheet = null; render(); } });
 
   function stripNo(s) { return String(s).replace(/^\d+\.\s*/, ''); }
   function catTitle(id) { return t('home.cat.' + id); }
@@ -517,6 +518,224 @@
   var rsz;
   window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(drawHistory, 150); });
 
+  // ---------- banki felépítés: nyitóképernyő, profil, alsó lapok, főoldal ----------
+  var PUBLIC_URL = 'https://sandorfodi47-sketch.github.io/bertukor/';
+  var ISSUES_URL = 'https://github.com/sandorfodi47-sketch/bertukor/issues/new';
+  var APP_VERSION = '0.4';
+  var sheet = null; // nyitott alsó lap: help | calc | more | qr | info | rates | legal | privacy | about
+  function profile() { db.profile = db.profile || { name: '', photo: null }; return db.profile; }
+  function ui() { db.ui = db.ui || { hideBalance: false, welcome: true }; return db.ui; }
+  function loggedIn() { try { return sessionStorage.getItem('bertukor.in') === '1'; } catch (e) { return true; } }
+  function setLoggedIn(v) { try { if (v) sessionStorage.setItem('bertukor.in', '1'); else sessionStorage.removeItem('bertukor.in'); } catch (e) { /* nincs tárhely */ } }
+  function showWelcome() { return ui().welcome !== false && !loggedIn(); }
+  function initials(name) {
+    return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+  }
+  function avatar(cls) {
+    var p = profile();
+    if (p.photo) return '<img class="avatar ' + (cls || '') + '" src="' + esc(p.photo) + '" alt="">';
+    var ini = initials(p.name);
+    return '<span class="avatar ini ' + (cls || '') + '" aria-hidden="true">' + (ini ? esc(ini) : ic('felhasznalo')) + '</span>';
+  }
+  function firstName() {
+    var n = String(profile().name || '').trim().split(/\s+/);
+    if (!n[0]) return '';
+    return db.lang === 'hu' ? (n[1] || n[0]) : n[0]; // magyar névsorrend: vezetéknév keresztnév
+  }
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 4.4-1"/></svg>';
+
+  function qrSvg(url, cell) {
+    if (typeof window.qrcode !== 'function') return '';
+    var q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    return q.createSvgTag({ cellSize: cell || 4, margin: 2, scalable: true });
+  }
+  function shareUrl() { return /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname; }
+  function updatedAt(m) {
+    var d = m.source && m.source.importedAt ? new Date(m.source.importedAt) : (m.updatedAt ? new Date(m.updatedAt) : null);
+    return d ? d.toLocaleString(db.lang === 'hu' ? 'hu-HU' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : t('w.sampleData');
+  }
+
+  function welcomeHtml() {
+    var m = cur(), r = Calc.compute(m), hide = ui().hideBalance, p = profile();
+    return '<div class="welcome">' +
+      '<div class="w-top"><img class="logo" src="assets/logo/bertukor-logo.svg" alt="">' + brandName() + '</div>' +
+      '<div class="w-avatar">' + avatar('xl') + '</div>' +
+      '<h1 class="w-name">' + esc(p.name || t('w.noname')) + '</h1>' +
+      (p.name ? '' : '<p class="w-hint">' + esc(t('w.nameHint')) + '</p>') +
+      '<button type="button" class="primary w-login" data-act="login">' + ic('bejelentkezes') + esc(t('w.login')) + '</button>' +
+      '<button type="button" class="w-qr" data-sheet="qr"><span class="qrmini" aria-hidden="true">' + qrSvg(shareUrl(), 2) + '</span>' +
+        '<span><b>' + esc(t('w.qr')) + '</b><small>' + esc(t('w.qrSub')) + '</small></span></button>' +
+      '<div class="w-bal"><div><span>' + esc(lbl('sum.due')) + ' · ' + esc(monthName(m.period)) + (m.isSample ? ' ★' : '') + '</span>' +
+        '<b class="num">' + (hide ? '••• ••• ' + esc(t('unit.ft')) : esc(money(r.transferCalc))) + '</b>' +
+        '<small>' + esc(t('w.updated')) + ': ' + esc(updatedAt(m)) + '</small></div>' +
+        '<button type="button" class="iconbtn" data-act="toggleBal" aria-pressed="' + hide + '" title="' + esc(t(hide ? 'w.show' : 'w.hide')) + '" aria-label="' + esc(t(hide ? 'w.show' : 'w.hide')) + '">' + (hide ? EYE_OFF : EYE) + '</button></div>' +
+      '<nav class="w-bottom">' +
+        '<button type="button" data-sheet="help">' + ic('info') + '<span>' + esc(t('w.help')) + '</span></button>' +
+        '<button type="button" data-sheet="calc">' + ic('kpi') + '<span>' + esc(t('w.calc')) + '</span></button>' +
+        '<button type="button" data-sheet="more">' + ic('beallitasok') + '<span>' + esc(t('w.more')) + '</span></button>' +
+      '</nav></div>';
+  }
+
+  function sheetItem(attr, icon, title, sub) {
+    return '<button type="button" class="sh-item" ' + attr + '>' + ic(icon) + '<span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="chev">›</span></button>';
+  }
+  function sheetLink(href, icon, title, sub) {
+    return '<a class="sh-item" href="' + href + '" target="_blank" rel="noopener">' + ic(icon) + '<span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="chev">↗</span></a>';
+  }
+  function sheetSoon(icon, title) {
+    return '<div class="sh-item soon">' + ic(icon) + '<span><b>' + esc(title) + '</b><small>' + esc(t('sh.soon')) + '</small></span></div>';
+  }
+  function sheetHtml() {
+    if (!sheet) return '';
+    var body = '', title = '';
+    switch (sheet) {
+      case 'help':
+        title = t('w.help');
+        body = sheetLink(ISSUES_URL, 'elteres', t('sh.bug'), t('sh.bugSub')) +
+          sheetLink(ISSUES_URL, 'megjegyzes', t('sh.write'), t('sh.writeSub')) +
+          sheetItem('data-sheet="info"', 'szabalyzat', t('sh.info'), t('sh.infoSub')) +
+          sheetSoon('felolvasas', t('sh.videos')) + sheetSoon('felhasznalo', 'Facebook');
+        break;
+      case 'info':
+        title = t('sh.info');
+        body = '<dl class="gloss">' + ['bruttó', 'nettó', 'szja', 'tb', 'tárgyhó', 'bónusz', 'térítés', 'eltérés'].map(function (k, i) {
+          return '<dt>' + esc(t('gl.' + i + '.t')) + '</dt><dd>' + esc(t('gl.' + i + '.d')) + '</dd>';
+        }).join('') + '</dl>';
+        break;
+      case 'calc':
+        title = t('w.calc');
+        body = '<p class="intro">' + esc(t('calc.intro')) + '</p>' +
+          '<label class="calc-in">' + esc(t('calc.gross')) + '<span class="inline"><input type="number" inputmode="numeric" id="calcGross" value="' + esc(Calc.compute(cur()).gross || 400000) + '"><span class="unit">' + esc(t('unit.ft')) + '</span></span></label>' +
+          '<div class="calc-out" data-out="calc"></div><p class="note">' + esc(t('calc.note')) + '</p>';
+        break;
+      case 'more':
+        title = t('w.more');
+        body = sheetItem('data-sheet="rates"', 'szja', t('sh.rates'), t('sh.ratesSub')) +
+          sheetItem('data-sheet="legal"', 'szabalyzat', t('sh.legal')) +
+          sheetItem('data-sheet="privacy"', 'adatvedelem', t('sh.privacy')) +
+          sheetItem('data-sheet="about"', 'info', t('sh.about'), 'BérTükör ' + APP_VERSION) +
+          sheetItem('data-act="lang"', 'nyelv', db.lang === 'hu' ? 'Change to English' : 'Váltás magyarra') +
+          (loggedIn() || ui().welcome === false ? sheetItem('data-go="settings"', 'beallitasok', t('nav.settings')) : '');
+        break;
+      case 'rates':
+        title = t('sh.rates');
+        body = '<table class="check rates"><tbody>' +
+          '<tr><td>' + esc(t('rt.szja')) + '</td><td class="num">15 %</td></tr>' +
+          '<tr><td>' + esc(t('rt.tb')) + '</td><td class="num">18,5 %</td></tr>' +
+          '<tr><td>' + esc(t('rt.min')) + '</td><td class="num">' + esc(money(322800)) + '</td></tr>' +
+          '<tr><td>' + esc(t('rt.gar')) + '</td><td class="num">' + esc(money(373200)) + '</td></tr>' +
+          '</tbody></table><p class="note">' + esc(t('rt.src')) + '</p>';
+        break;
+      case 'legal': title = t('sh.legal'); body = '<p>' + esc(t('sh.legalText')) + '</p>'; break;
+      case 'privacy': title = t('sh.privacy'); body = '<p>' + esc(t('sh.privacyText')) + '</p>'; break;
+      case 'about':
+        title = t('sh.about');
+        body = '<div class="about-app"><img class="logo" src="assets/logo/bertukor-logo.svg" alt=""><b>BérTükör ' + APP_VERSION + '</b><p>' + esc(t('app.tagline')) + '</p></div>' +
+          '<p class="note">' + esc(t('sh.aboutText')) + '</p><p class="note">pdf.js, Tesseract.js (Apache-2.0) · qrcode-generator (MIT)</p>';
+        break;
+      case 'qr':
+        title = t('w.qr');
+        body = '<div class="qrbig">' + qrSvg(shareUrl(), 6) + '</div><p class="intro center">' + esc(t('sh.qrText')) + '</p>' +
+          '<p class="qrurl">' + esc(shareUrl()) + '</p><button type="button" class="primary wide" data-act="copyLink">' + ic('masolas') + esc(t('sh.copyLink')) + '</button>';
+        break;
+    }
+    var back = /^(info)$/.test(sheet) ? 'help' : /^(rates|legal|privacy|about)$/.test(sheet) ? 'more' : '';
+    return '<div class="sheet-bg" data-sheet-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+      '<div class="sh-grip" aria-hidden="true"></div><div class="sh-head">' +
+      (back ? '<button type="button" class="backbtn" data-sheet="' + back + '">‹ ' + esc(t('nav.back')) + '</button>' : '') +
+      '<h2>' + esc(title) + '</h2><button type="button" class="iconbtn sh-x" data-sheet-close aria-label="' + esc(t('imp.close')) + '">✕</button></div>' +
+      '<div class="sh-body">' + body + '</div></div>';
+  }
+  function updateCalc() {
+    var inp = document.getElementById('calcGross'), out = app.querySelector('[data-out="calc"]');
+    if (!inp || !out) return;
+    var g = Math.max(0, Number(inp.value) || 0), szja = Math.round(g * Calc.SZJA_RATE), tb = Math.round(g * Calc.TB_RATE);
+    out.innerHTML = '<div><span>' + esc(t('split.szja')) + '</span><b class="num minus">− ' + esc(money(szja)) + '</b></div>' +
+      '<div><span>' + esc(t('split.tb')) + '</span><b class="num minus">− ' + esc(money(tb)) + '</b></div>' +
+      '<div class="tot"><span>' + esc(lbl('ded.net')) + '</span><b class="num plus">' + esc(money(g - szja - tb)) + '</b></div>';
+  }
+
+  // ---- főoldal (E: banki) ----
+  function ytd(m) {
+    var y = m.period.slice(0, 4);
+    var xs = H.rows(db.months, Calc).filter(function (x) { return !x.empty && x.period.slice(0, 4) === y && x.period <= m.period; });
+    var s = { n: xs.length, year: y, gross: 0, ded: 0, net: 0, bonus: 0 };
+    xs.forEach(function (x) { s.gross += x.gross; s.net += x.net; s.ded += x.gross - x.net; s.bonus += x.bonusPaid || 0; });
+    return s;
+  }
+  function homeE(m, r) {
+    var y = ytd(m), chk = cats(m, r)[5];
+    var st = r.diff === null ? '<span class="badge none">' + esc(t('sum.none')) + '</span>'
+      : Math.abs(r.diff) <= 1 ? '<span class="badge good">' + ic('ellenorzes') + esc(t('home.arrived')) + '</span>'
+      : '<span class="badge bad">' + ic('elteres') + esc(lbl('sum.diff')) + ': ' + esc(signed(r.diff)) + '</span>';
+    var quick = [['act="scan"', 'berpapir-beolvasas', t('tab.scan')], ['go="earn"', 'kereset', catTitle('earn')], ['go="ded"', 'levonas', catTitle('ded')],
+      ['go="bonus"', 'bonusz', catTitle('bonus')], ['go="check"', chk.bad ? 'elteres' : 'ellenorzes', catTitle('check')]];
+    var recent = H.rows(db.months, Calc).filter(function (x) { return !x.empty; }).reverse().slice(0, 4);
+    return '<div class="ecard emain"><div class="ec-h"><span>' + esc(t('e.current')) + '</span><span class="cap">' + esc(monthName(m.period)) + '</span></div>' +
+        '<b class="big num">' + esc(money(r.transferCalc)) + '</b><span class="ec-sub">' + esc(lbl('sum.due')) + '</span>' + st +
+        '<div class="ec-row"><div><span>' + esc(lbl('earn.gross')) + '</span><b class="num">' + esc(money(r.gross)) + '</b></div>' +
+        '<div><span>' + esc(catTitle('ded')) + '</span><b class="num minus">− ' + esc(money(r.dedTotal)) + '</b></div>' +
+        '<div><span>' + esc(lbl('ded.net')) + '</span><b class="num">' + esc(money(r.net)) + '</b></div></div>' +
+        '<button type="button" class="ec-more" data-go="pay">' + esc(t('e.details')) + ' ›</button></div>' +
+      '<div class="quick">' + quick.map(function (q) {
+        return '<button type="button" data-' + q[0] + '><span class="qi">' + ic(q[1]) + '</span><span>' + esc(q[2]) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="ecard"><div class="ec-h"><b>' + esc(t('e.ytd').replace('{y}', y.year)) + '</b><button type="button" class="ec-link" data-go="history">' + esc(catTitle('history')) + ' ›</button></div>' +
+        '<div class="ytd"><div><span>' + esc(lbl('earn.gross')) + '</span><b class="num">' + esc(money(y.gross)) + '</b></div>' +
+        '<div><span>' + esc(t('e.taxes')) + '</span><b class="num minus">− ' + esc(money(y.ded)) + '</b></div>' +
+        '<div><span>' + esc(lbl('ded.net')) + '</span><b class="num plus">' + esc(money(y.net)) + '</b></div>' +
+        '<div><span>' + esc(t('e.bonusPaid')) + '</span><b class="num">' + esc(money(y.bonus)) + '</b></div></div>' +
+        '<small class="muted">' + esc(t('hist.months').replace('{n}', y.n)) + '</small></div>' +
+      '<h3 class="e-h3">' + esc(t('e.recent')) + '</h3><div class="ecard txlist">' + recent.map(function (x) {
+        var ok = x.diff === null ? null : Math.abs(x.diff) <= 1;
+        return '<button type="button" class="tx" data-month-go="' + x.period + '"' + (x.period === m.period ? ' aria-current="true"' : '') + '>' +
+          '<span class="txi ' + (ok === false ? 'bad' : 'good') + '">' + ic(ok === false ? 'elteres' : 'kifizetes') + '</span>' +
+          '<span><b class="cap">' + esc(monthName(x.period)) + (x.isSample ? ' ★' : '') + '</b><small>' + esc(ok === null ? t('sum.none') : ok ? t('home.arrived') : lbl('sum.diff') + ': ' + signed(x.diff)) + '</small></span>' +
+          '<b class="num">' + esc(money(x.transfer)) + '</b></button>';
+      }).join('') + '</div>';
+  }
+  function tabBarE(v) {
+    var tabs = [['home', 'kifizetes', t('tab.home')], ['scan', 'berpapir-beolvasas', t('tab.scan')], ['earn', 'kereset', catTitle('earn')],
+      ['ded', 'levonas', catTitle('ded')], ['bonus', 'bonusz', catTitle('bonus')], ['history', 'honap', catTitle('history')],
+      ['check', 'ellenorzes', catTitle('check')], ['settings', 'beallitasok', t('w.more')]];
+    return '<nav class="tabbar scroll no-print">' + tabs.map(function (b) {
+      var attr = b[0] === 'scan' ? 'data-act="scan"' : 'data-tab="' + b[0] + '"';
+      return '<button type="button" ' + attr + (v === b[0] ? ' aria-current="page"' : '') + '>' + ic(b[1]) + '<span>' + esc(b[2]) + '</span></button>';
+    }).join('') + '</nav>';
+  }
+  function eTop() {
+    var fn = firstName();
+    return '<header class="etop"><button type="button" class="eav" data-go="settings" aria-label="' + esc(t('set.profile')) + '">' + avatar('sm') + '</button>' +
+      '<div class="eh"><small>' + esc(t('home.greet').replace('!', ',')) + '</small><b>' + esc(fn || t('w.noname')) + '</b></div>' +
+      '<label class="monthsel" title="' + esc(t('ctl.month')) + '">' + ic('honap') + '<select data-act="month" aria-label="' + esc(t('ctl.month')) + '">' + monthOptions() + '</select></label></header>';
+  }
+  function profileSettings() {
+    var p = profile();
+    return '<h3>' + esc(t('set.profile')) + '</h3><div class="prof">' + avatar('lg') +
+      '<div class="prof-f"><label>' + esc(t('set.name')) + '<input type="text" data-profile="name" autocomplete="name" value="' + esc(p.name) + '" placeholder="' + esc(t('set.namePh')) + '"></label>' +
+      '<div class="btns"><button type="button" data-act="photo">' + ic('feltoltes') + esc(t('set.photo')) + '</button>' +
+      (p.photo ? '<button type="button" class="danger" data-act="photoDel">' + ic('torles') + esc(t('set.photoDel')) + '</button>' : '') +
+      '<input type="file" id="photoFile" accept="image/*" hidden></div></div></div>' +
+      '<p class="note">' + esc(t('set.profileNote')) + '</p>' +
+      '<label class="chk"><input type="checkbox" data-ui="welcome"' + (ui().welcome !== false ? ' checked' : '') + '> ' + esc(t('set.welcome')) + '</label>' +
+      (ui().welcome !== false ? '<button type="button" data-act="logout">' + ic('bejelentkezes') + esc(t('set.logout')) + '</button>' : '');
+  }
+  function setPhoto(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
+        var k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
+        c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+        profile().photo = c.toDataURL('image/jpeg', 0.85); save(); render();
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
   // ---------- klasszikus: minden egy oldalon ----------
   function classicHtml(m) {
     return '<header class="top">' +
@@ -650,7 +869,7 @@
 
   function settingsHtml() {
     var st = getStyle();
-    return '<section class="card settings">' +
+    return '<section class="card settings">' + profileSettings() +
       '<h3>' + esc(t('set.style')) + '</h3><p class="intro">' + esc(t('set.styleHelp')) + '</p>' +
       '<div class="stylepick">' + STYLES.map(function (s) {
         return '<button type="button" data-style-set="' + s + '" aria-pressed="' + (st === s) + '"><span class="sp sp-' + s + '" aria-hidden="true"><i></i><i></i><i></i></span>' +
@@ -660,6 +879,9 @@
       '<h3>' + esc(t('set.lang')) + '</h3><button type="button" class="lang" data-act="lang">' + ic('nyelv') + esc(t('ctl.lang')) + '</button>' +
       '<h3>' + esc(t('set.months')) + '</h3><div class="controls">' + newMonthField() + '</div>' +
       '<h3>' + esc(t('set.data')) + '</h3><div class="btns">' + undoBtn() + dataButtons() + '</div>' +
+      '<h3>' + esc(t('w.help')) + '</h3><div class="sh-list">' + sheetItem('data-sheet="help"', 'info', t('w.help'), t('sh.bug')) +
+        sheetItem('data-sheet="calc"', 'kpi', t('w.calc')) + sheetItem('data-sheet="qr"', 'masolas', t('w.qr'), t('w.qrSub')) +
+        sheetItem('data-sheet="more"', 'szabalyzat', t('sh.rates') + ', ' + t('sh.legal').toLowerCase() + ', ' + t('sh.about').toLowerCase()) + '</div>' +
       '<p class="privacy">' + ic('adatvedelem') + esc(t('app.privacy')) + '</p>' +
       '</section>';
   }
@@ -672,14 +894,20 @@
     document.documentElement.setAttribute('data-style', st);
     document.title = t('app.title');
     var html;
+    document.documentElement.setAttribute('data-screen', showWelcome() ? 'welcome' : 'app');
+    if (showWelcome()) {
+      app.innerHTML = welcomeHtml() + sheetHtml();
+      update();
+      return;
+    }
     if (st === 'classic' && v !== 'settings') {
       html = classicHtml(m);
     } else if (v === 'settings') {
       html = (st === 'classic' ? '' : pagedTop()) + backBar(t('nav.settings'), 'beallitasok') + settingsHtml();
     } else if (v === 'home') {
-      var home = { A: homeA, B: homeB, C: homeC, D: homeD }[st] || homeA;
-      html = pagedTop() + sampleNote(m) +
-        (st === 'C' ? '' : '<button type="button" class="primary scanbig no-print" data-act="scan">' + ic('berpapir-beolvasas') + esc(t('ctl.scan')) + '</button>') +
+      var home = { A: homeA, B: homeB, C: homeC, D: homeD, E: homeE }[st] || homeE;
+      html = (st === 'E' ? eTop() : pagedTop()) + sampleNote(m) +
+        (st === 'C' || st === 'E' ? '' : '<button type="button" class="primary scanbig no-print" data-act="scan">' + ic('berpapir-beolvasas') + esc(t('ctl.scan')) + '</button>') +
         '<div class="home">' + home(m, r) + '</div>' +
         '<footer>' + esc(t('app.footer')) + '</footer>';
     } else {
@@ -692,7 +920,8 @@
         '<footer>' + esc(t('app.footer')) + '</footer>';
     }
     if (st === 'C') html += tabBar(v);
-    app.innerHTML = html;
+    if (st === 'E') html += tabBarE(v);
+    app.innerHTML = html + sheetHtml();
     update();
   }
 
@@ -763,6 +992,7 @@
     }
 
     drawHistory();
+    updateCalc();
 
     // ellenőrzés
     var tb = app.querySelector('[data-out="checks"]');
@@ -780,6 +1010,8 @@
   // ---------- események ----------
   app.addEventListener('input', function (ev) {
     var el = ev.target, path = el.getAttribute('data-path');
+    if (el.id === 'calcGross') { updateCalc(); return; }
+    if (el.hasAttribute('data-profile')) { profile()[el.getAttribute('data-profile')] = el.value; save(); return; }
     if (!path) return;
     var m = cur(), val;
     if (el.type === 'number' || el.type === 'range') {
@@ -791,6 +1023,7 @@
       val = el.value;
     }
     setPath(m, path, val);
+    m.updatedAt = new Date().toISOString();
     if (m.isSample) { /* a mintát is szabadon lehet szerkeszteni */ }
     // azonos mezők szinkronban tartása (pl. KPI csúszka és szám)
     app.querySelectorAll('[data-path="' + path + '"]').forEach(function (o) {
@@ -807,7 +1040,9 @@
 
     if (el.hasAttribute('data-speak') || el.hasAttribute('data-speak-sec')) { speak(el); return; }
     if (el.hasAttribute('data-back')) { back(); return; }
-    if (el.hasAttribute('data-month-go')) { db.current = el.getAttribute('data-month-go'); save(); if (getStyle() === 'classic') { render(); window.scrollTo(0, 0); } else back(); return; }
+    if (el.hasAttribute('data-month-go')) { db.current = el.getAttribute('data-month-go'); save(); if (getStyle() === 'classic' || !location.hash) { render(); window.scrollTo(0, 0); } else back(); return; }
+    if (el.hasAttribute('data-sheet-close')) { sheet = null; render(); return; }
+    if (el.hasAttribute('data-sheet')) { sheet = el.getAttribute('data-sheet'); render(); var sb = app.querySelector('.sheet'); if (sb) sb.focus(); return; }
     if (el.hasAttribute('data-go')) { go(el.getAttribute('data-go')); return; }
     if (el.hasAttribute('data-tab')) {
       var tv = el.getAttribute('data-tab');
@@ -832,7 +1067,19 @@
       save(); render(); return;
     }
 
+    if (el.hasAttribute('data-go') || el.hasAttribute('data-tab')) sheet = null;
     switch (el.getAttribute('data-act')) {
+      case 'login': setLoggedIn(true); sheet = null; history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); break;
+      case 'logout': setLoggedIn(false); sheet = null; navDepth = 0; history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); break;
+      case 'toggleBal': ui().hideBalance = !ui().hideBalance; save(); render(); break;
+      case 'photo': document.getElementById('photoFile').click(); break;
+      case 'photoDel': profile().photo = null; save(); render(); break;
+      case 'copyLink': {
+        var link = shareUrl();
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(function () { el.innerHTML = ic('ellenorzes') + esc(t('ctl.copied')); });
+        else window.prompt(t('sh.copyLink'), link);
+        break;
+      }
       case 'lang':
         db.lang = db.lang === 'hu' ? 'en' : 'hu'; save(); render(); break;
       case 'addMonth': {
@@ -871,6 +1118,9 @@
 
   app.addEventListener('change', function (ev) {
     var el = ev.target;
+    if (el.id === 'photoFile' && el.files && el.files[0]) { setPhoto(el.files[0]); return; }
+    if (el.getAttribute('data-ui') === 'welcome') { ui().welcome = el.checked; if (el.checked) setLoggedIn(true); save(); render(); return; }
+    if (el.hasAttribute('data-profile')) { render(); return; }
     if (el.getAttribute('data-act') === 'month') { db.current = el.value; save(); render(); }
     if (el.id === 'importFile' && el.files && el.files[0]) importJson(el.files[0]);
   });

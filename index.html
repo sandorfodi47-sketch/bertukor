@@ -20,7 +20,7 @@
   <script>
     // a választott téma azonnal, villanás nélkül (rendszer / világos / sötét)
     try { var th = localStorage.getItem('bertukor.theme'); if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th);
-      var stl = localStorage.getItem('bertukor.style'); document.documentElement.setAttribute('data-style', /^(A|B|C|D|classic)$/.test(stl) ? stl : 'A'); } catch (e) {}
+      var stl = localStorage.getItem('bertukor.style'); document.documentElement.setAttribute('data-style', /^(E|A|B|C|D|classic)$/.test(stl) ? stl : 'E'); } catch (e) {}
   </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -37,6 +37,7 @@
   <script src="js/parse.js"></script>
   <script src="js/history.js"></script>
   <script src="/bertukor/vendor/tesseract/tesseract.min.js"></script>
+  <script src="/bertukor/vendor/qrcode/qrcode.js"></script>
   <script src="js/importer.js"></script>
   <script src="js/app.js"></script>
   <script>
