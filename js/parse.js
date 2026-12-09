@@ -152,8 +152,10 @@
   }
 
   /** Azonosítót, személyes adatot tartalmazó sor: nem összeg, át sem ajánljuk (az eredeti szövegben megmarad). */
-  var ID_RE = /(ado ?azonosito|adoazon|\btaj\b|taj ?szam|azonosito|torzsszam|szemelyi|szuletes|anyja neve|lakcim|\bcim\b|iranyitoszam|telefon|bankszamla ?szam|szamlaszam|\biban\b|\bfeor\b|koltseghely|munkakor|dolgozoi? ?szam|munkavallaloi ?szam|adoszam|cegjegyzek|ugyfelszam|szervezeti egyseg|\bkod\b)/;
-  function isIdLine(n) { return ID_RE.test(n); }
+  var ID_RE = /(ado ?azonosito|adoazon|\btaj\b|taj ?szam|azonosito|torzsszam|szemelyi|szuletes|anyja neve|lakcim|\bcim\b|iranyitoszam|telefon|bankszamla ?szam|szamlaszam|\biban\b|\bfeor\b|koltseghely|munkakor|dolgozoi? ?szam|munkavallaloi ?szam|adoszam|cegjegyzek|ugyfelszam|szervezeti egyseg|\bszervezet\b|munkaltato|telephely|munkahely|\bkod\b)/;
+  // postai cím: irányítószám + település, vagy közterület-típus + házszám (pl. „Fő utca 12.”)
+  var ADDR_RE = /(\b\d{4} [a-z]{3,}.*\b(ut|utca|u|ter|korut|krt|koz|fasor|setany|rakpart|sor|park|liget)\b)|(\b(ut|utca|ter|korut|krt|koz|fasor|setany|rakpart)\b\.? ?\d{1,4}\b)|(\bu\. ?\d{1,4}\b)/;
+  function isIdLine(n) { return ID_RE.test(n) || ADDR_RE.test(n); }
 
   function parseLines(lines, opts) {
     opts = opts || {};

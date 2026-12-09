@@ -372,8 +372,11 @@
           ? '<div class="wz-btns"><button type="button" class="primary" data-wz="yes">' + icon('ellenorzes') + esc(t('wz.yes')) + '</button>' +
             '<button type="button" data-wz="other">' + esc(t('wz.other')) + '</button>' +
             '<button type="button" class="ghost" data-wz="skip">' + esc(t('wz.skip')) + '</button></div>'
-          : '<p class="wz-sub">' + esc(known ? t('wz.pickOther') : t('wz.pick')) + '</p>' + targetChooser(r) +
-            '<div class="wz-btns"><button type="button" class="ghost" data-wz="skip">' + esc(t('wz.skip')) + '</button></div>');
+          : (known ? '' : '<p class="wz-help">' + esc(t('wz.unknownHelp')) + '</p>' +
+              '<div class="wz-btns"><button type="button" class="primary" data-wz="skip">' + esc(t('wz.skip')) + '</button>' +
+              (unknownLeft() > 1 ? '<button type="button" data-wz="skipUnknown">' + esc(t('wz.skipUnknown').replace('{n}', unknownLeft())) + '</button>' : '') + '</div>') +
+            '<p class="wz-sub">' + esc(known ? t('wz.pickOther') : t('wz.pickOr')) + '</p>' + targetChooser(r) +
+            (known ? '<div class="wz-btns"><button type="button" class="ghost" data-wz="skip">' + esc(t('wz.skip')) + '</button></div>' : ''));
     }
     el.innerHTML = '<div class="imp-box wiz">' + head() +
       '<div class="wz-prog" role="progressbar" aria-valuemin="1" aria-valuemax="' + n + '" aria-valuenow="' + (state.step + 1) + '"><i style="width:' + pctDone + '%"></i></div>' +
@@ -385,6 +388,16 @@
     if (s === 'done') updateTotals();
     var card = el.querySelector('.wz-card'); if (card) card.focus({ preventScroll: true });
     var box = el.querySelector('.imp-box'); if (box) box.scrollTop = 0;
+  }
+
+  /** Hány ismeretlen sor van még hátra (a mostanival együtt)? */
+  function unknownLeft() {
+    var n = 0;
+    for (var k = state.step; k < state.steps.length; k++) {
+      var s = state.steps[k];
+      if (/^r\d+$/.test(s)) { var r = state.rows[+s.slice(1)]; if (!r.matched && !r.reviewed) n++; }
+    }
+    return n;
   }
 
   function retarget(r, v) {
@@ -423,6 +436,15 @@
         if (r.suspicious && r.target.charAt(0) !== '_') r.include = true; // a felhasználó kifejezetten jóváhagyta
         state.step++; break;
       case 'other': state.choosing = true; break;
+      case 'skipUnknown':
+        // a mostani és az összes hátralévő ismeretlen sor kihagyása, majd ugrás a következő ismert sorra
+        state.steps = state.steps.filter(function (st, k) {
+          if (k < state.step || !/^r\d+$/.test(st)) return true;
+          var x = state.rows[+st.slice(1)];
+          if (!x.matched && !x.reviewed) { x.include = false; x.target = 'skip'; x.reviewed = true; return false; }
+          return true;
+        });
+        state.choosing = false; break;
       case 'target': retarget(r, b.getAttribute('data-v')); state.choosing = false; state.step++; break;
       case 'skip': r.include = false; r.target = 'skip'; r.reviewed = true; state.choosing = false; state.step++; break;
       case 'num':
@@ -440,7 +462,7 @@
 
   /** Fejlesztéshez / bemutatóhoz: kész szövegsorok betöltése fájl nélkül. */
   function loadLines(c, lines, name) {
-    open(c);
+    open(c || ctx);
     state.fileName = name || 'minta.txt'; state.previews = []; state.rawLines = lines; state.pick = 'auto';
     state.mode = 'wizard';
     reparse();
