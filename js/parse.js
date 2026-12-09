@@ -58,7 +58,13 @@
     { target: 'earnings.base', kind: 'amount', re: /alapber|torzsber|havi ber|idober|oraber|haviber|munkaber|szemelyi alapber/, sum: true }
   ];
 
-  var HOUR_UNIT = /\b(ora|oras|h|std|hours?)\b/;
+  // „óra”, és a képről olvasott (OCR) elírásai: „6ra”, „0ra”, „16866ra”
+  var HOUR_UNIT = /\b(ora|oras|h|std|hours?)\b|\d ?[6o0]?ra\b/;
+  /** Óraszám az „óra” szó előtt, OCR-hibákra tűrően („168 óra”, „1686ra”, „16866ra” → 168). */
+  function hoursIn(line) {
+    var m = norm(stripNoise(line)).match(/(\d{1,3}(?:[.,]\d{1,2})?)\d*\s?[6o0]?ra\b/);
+    return m ? toNumber(m[1]) : null;
+  }
   var DAY_UNIT = /\b(nap|napok|days?|munkanap)\b/;
 
   /** Dátumok és azonosító-szerű számsorok eltávolítása, hogy ne keverjük össze őket összegekkel. */
@@ -202,6 +208,10 @@
       if (!nums.length) return; // összeg nélküli sor (pl. fejléc) – az eredeti szövegben megmarad
       var amount = pickAmount(nums, mode);
       var row = { line: line, label: labelOf(line), amount: amount, numbers: nums, target: 'skip', kind: 'amount', extra: false, matched: false };
+      // időadat-sor: óra/nap egység, és nincs benne forintösszeg (OCR-rel összeolvadt „30 168” sem az)
+      var hasFt = /\b(ft|huf)\b/.test(n);
+      var isTime = (HOUR_UNIT.test(n) || DAY_UNIT.test(n)) &&
+        (!nums.some(function (x) { return Math.abs(x) >= 1000; }) || (!hasFt && hoursIn(line) !== null));
 
       for (var i = 0; i < RULES.length; i++) {
         var r = RULES[i];
@@ -210,21 +220,23 @@
           // csak ha valóban óra/nap egység szerepel, és a szám nem Ft-nagyságrendű
           var unitOk = r.kind === 'hours' ? HOUR_UNIT.test(n) : DAY_UNIT.test(n);
           if (r.unitOnly && !unitOk) continue;
-          var small = nums.filter(function (x) { return Math.abs(x) < 400; });
-          if (!small.length) continue;
-          // „21/9 30 168 óra”: az óra előtti szám az óraszám
-          if (r.kind === 'hours') {
-            var hm = stripNoise(line).match(/(\d+(?:[.,]\d+)?)\s*(óra|ora|órá|h)\b/i);
-            if (hm) small = [toNumber(hm[1])].concat(small);
+          var hv = r.kind === 'hours' ? hoursIn(line) : null;
+          if (hv !== null && !hasFt) {
+            // „21/9 30 168 óra” (vagy OCR-rel „16866ra”): az óra előtti szám az óraszám, Ft nincs a sorban
+            amount = hv; row.amount = hv;
+          } else {
+            var small = nums.filter(function (x) { return Math.abs(x) < 400; });
+            if (hv !== null) small = [hv].concat(small);
+            if (!small.length) continue;
+            // ha a sorban Ft-összeg is van (pl. „Túlóra 6 óra 18 000”), a sort a kereset kapja, az óraszámot külön jegyezzük
+            if (nums.some(function (x) { return Math.abs(x) >= 1000; })) {
+              row.hoursHint = { target: r.target, value: small[0] };
+              continue;
+            }
+            amount = small[0];
+            row.amount = amount;
           }
-          // ha a sorban Ft-összeg is van (pl. „Túlóra 6 óra 18 000”), a sort a kereset kapja, az óraszámot külön jegyezzük
-          if (nums.some(function (x) { return Math.abs(x) >= 1000; })) {
-            row.hoursHint = { target: r.target, value: small[0] };
-            continue;
-          }
-          amount = small[0];
-          row.amount = amount;
-        } else if (r.target.charAt(0) !== '_' && (HOUR_UNIT.test(n) || DAY_UNIT.test(n)) && !nums.some(function (x) { return Math.abs(x) >= 1000; })) {
+        } else if (r.target.charAt(0) !== '_' && isTime) {
           continue; // „Műszakpótlék 30% 50 óra”: időadat, nem forintösszeg
         }
         row.target = r.target; row.kind = r.kind; row.extra = !!r.extra; row.matched = true;
@@ -233,7 +245,7 @@
         break;
       }
       // fel nem ismert sor csupa kis számmal (óra, nap, darab, szabadság-táblázat): tájékoztató, nem kérdezzük
-      if (!row.matched && nums.every(function (x) { return Math.abs(x) < 400; })) {
+      if (!row.matched && (isTime || nums.every(function (x) { return Math.abs(x) < 400; }))) {
         row.target = '_info'; row.matched = true; row.kind = 'info';
       }
       // levonásként jelölt negatív összegek pozitívra

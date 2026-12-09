@@ -521,7 +521,7 @@
   // ---------- banki felépítés: nyitóképernyő, profil, alsó lapok, főoldal ----------
   var PUBLIC_URL = 'https://sandorfodi47-sketch.github.io/bertukor/';
   var ISSUES_URL = 'https://github.com/sandorfodi47-sketch/bertukor/issues/new';
-  var APP_VERSION = '0.7';
+  var APP_VERSION = '0.7.1';
   var sheet = null; // nyitott alsó lap: help | calc | more | qr | info | rates | legal | privacy | about
   function profile() { db.profile = db.profile || { name: '', photo: null }; return db.profile; }
   function ui() { db.ui = db.ui || { hideBalance: false, welcome: true }; return db.ui; }
