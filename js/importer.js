@@ -298,17 +298,29 @@
   }
   function icon(name) { return '<span class="ic" aria-hidden="true" style="--src:url(/bertukor/assets/icons/' + name + '.svg)"></span>'; }
 
-  function buildQueue() {
+  /**
+   * full=false (alapértelmezés): a felismert sorokat magától kitölti, csak a bizonytalanokat kérdezi
+   * (ismeretlen, gyanúsan nagy vagy ismétlődő sor). Ha nincs ilyen, egyenesen az összegzés jön.
+   * full=true: minden sort egyenként megkérdez („Átnézem egyenként”).
+   */
+  function buildQueue(full) {
     var queue = [], learned = [];
+    state.full = !!full;
     state.rows.forEach(function (r, i) {
-      if (r.learned) { learned.push(i); return; }
       if (r.target === '_info') return;
       var big = (r.numbers || []).some(function (n) { return Math.abs(n) >= 100; });
+      if (!full) {
+        var unsure = r.suspicious || (!r.matched && big) || (r.duplicate && big);
+        if (unsure && !r.learned) queue.push(i);
+        return;
+      }
+      if (r.learned) { learned.push(i); return; }
       if (r.matched && r.amount === 0) return; // 0 Ft-os ismert sor: nincs mit kérdezni
       if ((r.matched && r.target !== 'skip') || big) queue.push(i);
     });
     state.learnedIdx = learned;
-    state.steps = ['period'].concat(learned.length ? ['learned'] : [], queue.map(function (i) { return 'r' + i; }), ['done']);
+    var needPeriod = full || !state.result.period;
+    state.steps = (needPeriod ? ['period'] : []).concat(learned.length ? ['learned'] : [], queue.map(function (i) { return 'r' + i; }), ['done']);
     state.step = 0;
     state.choosing = false;
   }
@@ -346,14 +358,18 @@
         '<button type="button" data-wz="reviewLearned">' + esc(t('wz.oneByOne')) + '</button></div>';
     } else if (s === 'done') {
       var inc = state.rows.filter(function (r) { return r.include && r.target !== 'skip' && r.target.charAt(0) !== '_'; });
-      body = '<p class="wz-q">' + esc(t('wz.doneQ')) + '</p>' +
+      body = '<p class="wz-q">' + esc(state.full ? t('wz.doneQ') : t('wz.autoQ').replace('{n}', inc.length)) + '</p>' +
+        (state.full ? '' : '<label class="wz-period"><b class="cap">' + esc(ctx.monthName(state.period || '')) + '</b> · ' + esc(t('wz.periodFix')) +
+          ' <input type="month" data-imp="period" value="' + esc(state.period) + '"></label>' +
+          '<span class="imp-exists" ' + (ctx.exists(state.period) ? '' : 'hidden') + '>' + esc(t('imp.exists')) + '</span>') +
         '<div class="imp-alert" data-imp-out="alert" hidden></div>' +
         '<div class="imp-totals" data-imp-out="totals"></div>' +
+        '<div class="wz-btns"><button type="button" class="primary" data-imp="apply"></button>' +
+          (state.full ? '' : '<button type="button" data-wz="reviewAll">' + esc(t('wz.reviewAll')) + '</button>') + '</div>' +
         '<details class="wz-sum"><summary>' + esc(t('wz.doneList').replace('{n}', inc.length)) + '</summary><ul class="wz-list">' + inc.map(function (r) {
           return '<li><span>' + esc(targetName(r.target)) + '<small>' + esc(r.label) + '</small></span><b class="num">' + esc(fmtAmt(r)) + '</b></li>';
         }).join('') + '</ul></details>' +
-        '<p class="wz-help">' + esc(t('wz.learnNote')) + '</p>' +
-        '<div class="wz-btns"><button type="button" class="primary" data-imp="apply"></button></div>';
+        '<p class="wz-help">' + esc(t('wz.learnNote')) + '</p>';
     } else {
       var i = +s.slice(1), r = state.rows[i], known = r.matched && r.target !== 'skip';
       var name = known ? targetName(r.target) : '';
@@ -437,6 +453,7 @@
         if (r.suspicious && r.target.charAt(0) !== '_') r.include = true; // a felhasználó kifejezetten jóváhagyta
         state.step++; break;
       case 'other': state.choosing = true; break;
+      case 'reviewAll': buildQueue(true); break;
       case 'skipUnknown':
         // a mostani és az összes hátralévő ismeretlen sor kihagyása, majd ugrás a következő ismert sorra
         state.steps = state.steps.filter(function (st, k) {
@@ -590,7 +607,7 @@
     if (i === null) {
       if (e.target.getAttribute('data-imp') === 'period') {
         state.period = e.target.value; updateTotals();
-        var pm = el.querySelector('.wz-amt.cap'); if (pm) pm.textContent = ctx.monthName(state.period || '');
+        var pm = el.querySelector('.wz-amt.cap, .wz-period b.cap'); if (pm) pm.textContent = ctx.monthName(state.period || '');
       }
       return;
     }
