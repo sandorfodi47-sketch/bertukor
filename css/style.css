@@ -466,3 +466,40 @@ html[data-style=D] body { font-variant-numeric: tabular-nums; }
 @media print {
   .tabbar, .backbar, .ptop .ptop-r, .scanbig { display: none !important; }
 }
+
+/* ---------- Előzmények (grafikonok: egy tengely, vékony oszlopok, kék = járó, narancs = kifizetett) ---------- */
+:root { --series-1: #338ced; --series-2: #e76624; --grid: rgba(255,255,255,.08); }
+:root[data-theme=light] { --series-1: #257de0; --series-2: #f47230; --grid: rgba(0,0,0,.08); }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --series-1: #257de0; --series-2: #f47230; --grid: rgba(0,0,0,.08); } }
+.hstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
+.hstats > div { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hstats span { color: var(--muted); font-size: .78rem; }
+.hstats b { font-size: 1.15rem; }
+.hstats small { color: var(--muted); font-size: .75rem; }
+.hstats .badge { align-self: flex-start; display: inline-flex; gap: 3px; align-items: center; }
+@media (max-width: 480px) { .hstats { grid-template-columns: 1fr 1fr; } .hstats > div:first-child { grid-column: 1 / -1; } }
+.chartbox { position: relative; width: 100%; overflow: hidden; }
+.hchart { display: block; max-width: 100%; height: auto; }
+.hchart .grid { stroke: var(--grid); stroke-width: 1; }
+.hchart .base { stroke: var(--muted); stroke-width: 1; opacity: .6; }
+.hchart .ax { fill: var(--muted); font-size: 11px; }
+.hchart .dl { fill: var(--text); font-size: 11px; font-weight: 700; }
+.hchart .bar.s1 { fill: var(--series-1); } .hchart .bar.s2 { fill: var(--series-2); }
+.hchart .hit { fill: transparent; }
+.hchart .hcol { cursor: pointer; outline: none; }
+.hchart .hcol.on .hit, .hchart .hcol:focus-visible .hit { fill: var(--grid); }
+.hlegend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; color: var(--text); margin: 2px 0 6px; }
+.hlegend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.key.s1 { background: var(--series-1); } .key.s2 { background: var(--series-2); }
+.key.line { width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.charttip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; font-size: .82rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); min-width: 150px; }
+.charttip b { display: block; margin-bottom: 4px; text-transform: capitalize; }
+.charttip strong { font-variant-numeric: tabular-nums; }
+.charttip span { color: var(--muted); }
+.htable td, .htable th { white-space: nowrap; }
+.htable small.neg { color: var(--red); } .htable small.pos { color: var(--green); }
+.htable .badge { display: inline-flex; gap: 3px; align-items: center; }
+.linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; font: inherit; cursor: pointer; }
+.hempty { display: flex; gap: 6px; align-items: flex-start; color: var(--muted); }

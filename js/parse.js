@@ -67,6 +67,12 @@
       .replace(/\b(jan|feb|m[aá]rc?|[aá]pr|m[aá]j|j[uú]n|j[uú]l|aug|szept?|okt|nov|dec|may|june?|july?|oct)[a-zá-ű]*\.?\s*(19|20)\d{2}\b/gi, ' ') // November 2026
       .replace(/\b(19|20)\d{2}\.?\s*(évi?|ev|év)\b/gi, ' ')                  // 2026. évi
       .replace(/\b\d{8}-\d{8}(-\d{8})?\b/g, ' ')                             // bankszámlaszám
+      .replace(/\bHU\s?\d{2}(?:\s?\d{4}){6}\b/gi, ' ')                       // IBAN
+      .replace(/\b\d{8}-\d-\d{2}\b/g, ' ')                                   // adószám (12345678-1-23)
+      .replace(/(\+36|\b06)[ \-/]?\d{1,2}[ \-/]?\d{3}[ \-]?\d{3,4}\b/g, ' ')  // telefonszám
+      .replace(/\b\d{7,}\b/g, ' ')                                           // hosszú, tagolatlan számsor = azonosító (pl. adóazonosító jel)
+      .replace(/\b\d{1,2}:\d{2}\b/g, ' ')                                    // időpont (08:00)
+      .replace(/^\s*\d{2,4}\s+(?!(óra|ora|nap|ft|huf)\b)(?=[A-Za-zÀ-ž])/i, ' ') // sor eleji bérelem-kód („101 Alapbér”)
       .replace(/\d+(?:[.,]\d+)?\s?%/g, ' ');                                 // százalékok
   }
 
@@ -145,6 +151,10 @@
     return nums[nums.length - 1];
   }
 
+  /** Azonosítót, személyes adatot tartalmazó sor: nem összeg, át sem ajánljuk (az eredeti szövegben megmarad). */
+  var ID_RE = /(ado ?azonosito|adoazon|\btaj\b|taj ?szam|azonosito|torzsszam|szemelyi|szuletes|anyja neve|lakcim|\bcim\b|iranyitoszam|telefon|bankszamla ?szam|szamlaszam|\biban\b|\bfeor\b|koltseghely|munkakor|dolgozoi? ?szam|munkavallaloi ?szam|adoszam|cegjegyzek|ugyfelszam|szervezeti egyseg|\bkod\b)/;
+  function isIdLine(n) { return ID_RE.test(n); }
+
   function parseLines(lines, opts) {
     opts = opts || {};
     var rows = [], used = {};
@@ -154,6 +164,7 @@
 
     clean.forEach(function (line) {
       var n = norm(line);
+      if (isIdLine(n)) return; // azonosító / személyes adat – nem összeg
       var nums = numbersIn(line);
       if (!nums.length) return; // összeg nélküli sor (pl. fejléc) – az eredeti szövegben megmarad
       var amount = pickAmount(nums, mode);
@@ -262,7 +273,7 @@
 
   var api = { norm: norm, numbersIn: numbersIn, toNumber: toNumber, detectPeriod: detectPeriod, labelOf: labelOf,
     parseLines: parseLines, buildMonth: buildMonth, RULES: RULES, itemsToLines: itemsToLines,
-    hasYtdColumn: hasYtdColumn, SUSPICIOUS: SUSPICIOUS };
+    hasYtdColumn: hasYtdColumn, isIdLine: isIdLine, SUSPICIOUS: SUSPICIOUS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BerTukorParse = api;
 })(this);

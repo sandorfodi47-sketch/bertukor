@@ -241,7 +241,7 @@
     try { localStorage.setItem(STYLE_KEY, v); } catch (e) { /* nincs tárhely */ }
     document.documentElement.setAttribute('data-style', v);
   }
-  var VIEWS = ['work', 'earn', 'ded', 'bonus', 'pay', 'check', 'note', 'settings'];
+  var VIEWS = ['work', 'earn', 'ded', 'bonus', 'pay', 'check', 'history', 'note', 'settings'];
   function currentView() { var h = (location.hash || '').slice(1); return VIEWS.indexOf(h) >= 0 ? h : 'home'; }
   var navDepth = 0;
   function go(v) {
@@ -357,6 +357,7 @@
       case 'check': return section('sec.check', 'sec.check.intro',
         '<div class="tablewrap"><table class="check"><thead><tr><th>' + esc(t('check.item')) + '</th><th>' + esc(t('check.calc')) + '</th><th>' +
         esc(t('check.actual')) + '</th><th>' + esc(t('check.diff')) + '</th><th></th></tr></thead><tbody data-out="checks"></tbody></table></div>');
+      case 'history': return section('hist.title', 'hist.intro', historyBody(), 'history');
       case 'note': return '<section class="card"><label class="txt" for="note"><span class="lbl">' + ic('megjegyzes') + esc(lbl('note')) + sectionSpeakBtn('note', 'note') + '</span><span class="help">' + esc(help('note')) + '</span></label>' +
         '<textarea id="note" rows="3" data-path="note" data-kind="text">' + esc(m.note) + '</textarea></section>' +
         (m.source && m.source.lines ? '<section class="card"><details class="imp-raw"><summary>' + ic('berpapir-beolvasas') + ' ' + esc(t('src.title')) + ': ' + esc(m.source.fileName) +
@@ -365,6 +366,156 @@
     }
     return '';
   }
+
+  // ---------- előzmények (hónapról hónapra) ----------
+  var H = window.BerTukorHistory;
+  function histRows() { return H.rows(db.months, Calc).filter(function (x) { return !x.empty; }); }
+  function shortMonth(p) {
+    var d = new Date(+p.slice(0, 4), +p.slice(5, 7) - 1, 1);
+    return new Intl.DateTimeFormat(db.lang === 'hu' ? 'hu-HU' : 'en-GB', { month: 'short' }).format(d).replace(/\.$/, '');
+  }
+  function compactFt(v) {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    return new Intl.NumberFormat(db.lang === 'hu' ? 'hu-HU' : 'en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  }
+  function niceMax(v) {
+    if (!(v > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  }
+  /** csak a felső sarkok kerekek (4 px), az alap egyenes – az oszlop a nullvonalon áll */
+  function roundTop(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) +
+      'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+  }
+  /**
+   * Oszlopdiagram (1 vagy 2 sorozat, egy tengely). series: [{ name, cls, values }]
+   * A tooltip-adatok a data-i oszlopindexen át a HIST_TIP tömbből jönnek.
+   */
+  var HIST_TIP = {};
+  function barChart(id, width, cats, series, tipRows, aria) {
+    var W = Math.max(260, width), Hh = 200, L = 46, R = 8, T = 22, B = 26;
+    var max = niceMax(Math.max.apply(null, series.reduce(function (a, s) { return a.concat(s.values.map(function (v) { return v || 0; })); }, [1])));
+    var n = cats.length, band = (W - L - R) / n, gap = 2;
+    var bw = Math.min(30, (band * 0.62 - gap * (series.length - 1)) / series.length);
+    var y = function (v) { return T + (Hh - T - B) * (1 - v / max); };
+    var s = '<svg class="hchart" viewBox="0 0 ' + W + ' ' + Hh + '" width="' + W + '" height="' + Hh + '" role="img" aria-label="' + esc(aria) + '">';
+    [0, 0.5, 1].forEach(function (k) {
+      var v = max * k;
+      s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>' +
+        '<text class="ax" x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + esc(compactFt(v)) + '</text>';
+    });
+    var every = n > 8 ? 2 : 1;
+    cats.forEach(function (c, i) {
+      var x0 = L + band * i, gx = x0 + (band - (bw * series.length + gap * (series.length - 1))) / 2;
+      s += '<g class="hcol" data-chart="' + id + '" data-i="' + i + '" tabindex="0" role="listitem" aria-label="' + esc(tipRows[i].aria) + '">' +
+        '<rect class="hit" x="' + x0 + '" y="' + T + '" width="' + band + '" height="' + (Hh - T - B) + '"/>';
+      series.forEach(function (se, k) {
+        var v = se.values[i];
+        if (v === null || v === undefined || !(v > 0)) return;
+        var bx = gx + k * (bw + gap);
+        s += '<path class="bar ' + se.cls + '" d="' + roundTop(bx, y(v), bw, y(0) - y(v), 4) + '"/>';
+        if (i === n - 1 && series.length === 1) s += '<text class="dl" x="' + (bx + bw / 2) + '" y="' + (y(v) - 5) + '" text-anchor="middle">' + esc(compactFt(v)) + '</text>';
+      });
+      s += '</g>';
+      if (i % every === 0 || i === n - 1) s += '<text class="ax" x="' + (x0 + band / 2) + '" y="' + (Hh - 8) + '" text-anchor="middle">' + esc(shortMonth(c)) + '</text>';
+    });
+    s += '<line class="base" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/></svg>';
+    HIST_TIP[id] = tipRows;
+    return s;
+  }
+  function legend(series) {
+    return '<div class="hlegend">' + series.map(function (se) { return '<span><i class="key ' + se.cls + '"></i>' + esc(se.name) + '</span>'; }).join('') + '</div>';
+  }
+
+  function historyBody() {
+    var list = histRows();
+    var onlySample = Object.keys(db.months).every(function (p) { return db.months[p].isSample; });
+    var h = '';
+    if (list.length < 2) {
+      h += '<p class="hempty">' + ic('info') + esc(t('hist.few')) + '</p>';
+      if (onlySample) h += '<button type="button" class="primary" data-act="sampleHistory">' + ic('hozzaadas') + esc(t('hist.loadSample')) + '</button>';
+      return h + (list.length ? histTable(list) : '');
+    }
+    var sm = H.summary(list);
+    h += '<div class="hstats">' +
+      '<div><span>' + esc(t('hist.avg')) + '</span><b class="num">' + esc(money(sm.avgTransfer)) + '</b><small>' + esc(t('hist.months').replace('{n}', sm.months)) + '</small></div>' +
+      '<div><span>' + esc(t('hist.transferOff')) + '</span><b class="num">' + sm.transferDiffMonths + '</b>' + statusBadge(sm.transferDiffMonths) + '</div>' +
+      '<div><span>' + esc(t('hist.bonusOff')) + '</span><b class="num">' + sm.bonusDiffMonths + '</b>' + statusBadge(sm.bonusDiffMonths) + '</div>' +
+    '</div>';
+    h += '<h3>' + esc(t('hist.c1')) + '</h3><p class="intro">' + esc(t('hist.c1.help')) + '</p><div class="chartbox" data-hchart="transfer"></div>';
+    h += '<h3>' + esc(t('hist.c2')) + '</h3><p class="intro">' + esc(t('hist.c2.help')) + '</p>' +
+      legend([{ name: t('hist.due'), cls: 's1' }, { name: t('hist.paid'), cls: 's2' }]) + '<div class="chartbox" data-hchart="bonus"></div>';
+    h += '<h3>' + esc(t('hist.table')) + '</h3>' + histTable(list);
+    return h;
+  }
+  function statusBadge(n) {
+    return n ? '<span class="badge bad">' + ic('elteres') + esc(t('check.bad')) + '</span>' : '<span class="badge good">' + ic('ellenorzes') + esc(t('check.ok')) + '</span>';
+  }
+  function histTable(list) {
+    return '<div class="tablewrap"><table class="check htable"><thead><tr><th>' + esc(t('hist.col.month')) + '</th><th>' + esc(lbl('sum.due')) + '</th><th>' +
+      esc(lbl('sum.paid')) + '</th><th>' + esc(lbl('sum.diff')) + '</th><th>KPI</th><th>' + esc(t('hist.due')) + '</th><th>' + esc(t('hist.paid')) + '</th></tr></thead><tbody>' +
+      list.slice().reverse().map(function (x) {
+        var d = x.diff === null ? '—' : Math.abs(x.diff) <= 1 ? '<span class="badge good">' + ic('ellenorzes') + '0</span>' : '<span class="badge bad">' + ic('elteres') + esc(signed(x.diff)) + '</span>';
+        var bd = x.bonusDiff !== null && Math.abs(x.bonusDiff) > 1 ? ' <small class="' + (x.bonusDiff < 0 ? 'neg' : 'pos') + '">(' + esc(signed(x.bonusDiff)) + ')</small>' : '';
+        return '<tr><td><button type="button" class="linkbtn" data-month-go="' + x.period + '">' + esc(monthName(x.period)) + (x.isSample ? ' ★' : '') + '</button></td>' +
+          '<td>' + esc(money(x.transfer)) + '</td><td>' + esc(x.actual === null ? '—' : money(x.actual)) + '</td><td>' + d + '</td>' +
+          '<td>' + esc(x.rule === 'manual' ? t('hist.manual') : pct(x.kpi, 1)) + '</td><td>' + esc(money(x.bonusDue)) + '</td><td>' + esc(money(x.bonusPaid)) + bd + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function drawHistory() {
+    var list = histRows();
+    var b1 = app.querySelector('[data-hchart="transfer"]'), b2 = app.querySelector('[data-hchart="bonus"]');
+    if (!b1 && !b2) return;
+    var cats = list.map(function (x) { return x.period; });
+    if (b1) b1.innerHTML = barChart('transfer', b1.clientWidth, cats, [{ name: t('hist.due'), cls: 's1', values: list.map(function (x) { return x.transfer; }) }],
+      list.map(function (x) {
+        var rows = [[lbl('sum.due'), money(x.transfer)], [lbl('sum.paid'), x.actual === null ? '—' : money(x.actual)]];
+        if (x.diff !== null) rows.push([lbl('sum.diff'), signed(x.diff)]);
+        return { title: monthName(x.period), rows: rows, aria: monthName(x.period) + ': ' + rows.map(function (r) { return r[0] + ' ' + r[1]; }).join(', ') };
+      }), t('hist.c1')) + '<div class="charttip" hidden></div>';
+    if (b2) b2.innerHTML = barChart('bonus', b2.clientWidth, cats, [
+      { name: t('hist.due'), cls: 's1', values: list.map(function (x) { return x.bonusDue; }) },
+      { name: t('hist.paid'), cls: 's2', values: list.map(function (x) { return x.bonusPaid; }) }],
+      list.map(function (x) {
+        var rows = [[t('hist.due'), money(x.bonusDue)], [t('hist.paid'), money(x.bonusPaid)]];
+        if (x.bonusDiff !== null) rows.push([lbl('sum.diff'), signed(x.bonusDiff)]);
+        rows.push(['KPI', x.rule === 'manual' ? t('hist.manual') : pct(x.kpi, 1)]);
+        return { title: monthName(x.period), rows: rows, keys: ['s1', 's2'], aria: monthName(x.period) + ': ' + rows.map(function (r) { return r[0] + ' ' + r[1]; }).join(', ') };
+      }), t('hist.c2')) + '<div class="charttip" hidden></div>';
+  }
+  function showTip(g) {
+    var box = g.closest('.chartbox'), tip = box && box.querySelector('.charttip');
+    if (!tip) return;
+    var d = HIST_TIP[g.getAttribute('data-chart')][+g.getAttribute('data-i')];
+    tip.textContent = '';
+    var hd = document.createElement('b'); hd.textContent = d.title; tip.appendChild(hd);
+    d.rows.forEach(function (r, k) {
+      var row = document.createElement('div');
+      if (d.keys && d.keys[k]) { var key = document.createElement('i'); key.className = 'key line ' + d.keys[k]; row.appendChild(key); }
+      var v = document.createElement('strong'); v.textContent = r[1];
+      var l = document.createElement('span'); l.textContent = ' ' + r[0];
+      row.appendChild(v); row.appendChild(l); tip.appendChild(row);
+    });
+    tip.hidden = false;
+    var br = box.getBoundingClientRect(), gr = g.getBoundingClientRect();
+    var x = gr.left - br.left + gr.width / 2, tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(br.width - tw, x - tw / 2)) + 'px';
+    tip.style.top = '4px';
+    app.querySelectorAll('.hcol.on').forEach(function (o) { o.classList.remove('on'); });
+    g.classList.add('on');
+  }
+  function hideTips() {
+    app.querySelectorAll('.charttip').forEach(function (tp) { tp.hidden = true; });
+    app.querySelectorAll('.hcol.on').forEach(function (o) { o.classList.remove('on'); });
+  }
+  app.addEventListener('pointerover', function (e) { var g = e.target.closest && e.target.closest('.hcol'); if (g) showTip(g); });
+  app.addEventListener('pointerleave', hideTips, true);
+  app.addEventListener('focusin', function (e) { var g = e.target.closest && e.target.closest('.hcol'); if (g) showTip(g); });
+  app.addEventListener('focusout', function (e) { if (e.target.closest && e.target.closest('.hcol')) hideTips(); });
+  var rsz;
+  window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(drawHistory, 150); });
 
   // ---------- klasszikus: minden egy oldalon ----------
   function classicHtml(m) {
@@ -384,7 +535,7 @@
       '</div>' +
       sampleNote(m) +
       '<h2 class="period">' + esc(monthName(m.period)) + '</h2>' +
-      heroHtml() + sec('work') + sec('earn') + sec('ded') + sec('bonus') + sec('pay') + sec('check') + sec('note') +
+      heroHtml() + sec('work') + sec('earn') + sec('ded') + sec('bonus') + sec('pay') + sec('check') + sec('history') + sec('note') +
       '<footer>' + esc(t('app.footer')) + '</footer>';
   }
 
@@ -422,7 +573,8 @@
       return '<button type="button" data-go="' + c.id + '"><span class="icw" style="color:' + COLOR[c.c] + '">' + ic(c.ic) + '</span>' +
         '<span class="mt"><b>' + esc(catTitle(c.id)) + '</b><small>' + esc(c.sub) + '</small></span>' +
         '<span class="num ' + (c.sign || '') + '">' + (c.val === null ? checkBadge(c) : esc(c.val)) + '</span><span class="chev">›</span></button>';
-    }).join('') + '<button type="button" data-go="note"><span class="icw">' + ic('megjegyzes') + '</span><span class="mt"><b>' + esc(lbl('note')) + '</b><small>' +
+    }).join('') + '<button type="button" data-go="history"><span class="icw" style="color:var(--blue)">' + ic('honap') + '</span><span class="mt"><b>' + esc(catTitle('history')) + '</b><small>' + esc(t('home.sub.history')) + '</small></span><span></span><span class="chev">›</span></button>' +
+      '<button type="button" data-go="note"><span class="icw">' + ic('megjegyzes') + '</span><span class="mt"><b>' + esc(lbl('note')) + '</b><small>' +
       esc(m.note ? m.note.slice(0, 40) : t('home.sub.note')) + '</small></span><span></span><span class="chev">›</span></button></nav>';
   }
 
@@ -436,6 +588,7 @@
         return '<button type="button" class="tile t-' + c.c + '" data-go="' + c.id + '">' + ic(c.ic) +
           '<span><b>' + esc(catTitle(c.id)) + '</b><span class="num ' + (c.sign || '') + '">' + esc(c.val) + '</span><small>' + esc(c.sub) + '</small></span></button>';
       }).join('') +
+      '<button type="button" class="tile t-n" data-go="history">' + ic('honap') + '<span><b>' + esc(catTitle('history')) + '</b><small>' + esc(t('home.sub.history')) + '</small></span></button>' +
       '<button type="button" class="tile t-n" data-go="note">' + ic('megjegyzes') + '<span><b>' + esc(lbl('note')) + '</b><small>' + esc(t('home.sub.note')) + '</small></span></button>' +
       '<button type="button" class="tile wide t-' + chk.c + '" data-go="check">' + ic(chk.bad ? 'elteres' : 'ellenorzes') +
         '<span><b>' + esc(catTitle('check')) + '</b>' + checkBadge(chk) + '</span></button>' +
@@ -461,7 +614,7 @@
       '<div class="chips">' + cats(m, r).map(function (c) {
         return '<button type="button" data-go="' + c.id + '"><span style="color:' + COLOR[c.c] + '">' + ic(c.ic) + esc(catTitle(c.id)) + '</span>' +
           (c.val === null ? checkBadge(c) : '<b class="num ' + (c.sign || '') + '">' + esc(c.val) + '</b>') + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '<button type="button" data-go="history"><span style="color:var(--blue)">' + ic('honap') + esc(catTitle('history')) + '</span><b>' + esc(t('home.sub.historyShort')) + '</b></button></div>';
   }
 
   function homeD(m, r) {
@@ -481,6 +634,7 @@
       '<div class="dmore">' +
         ln('', '', catTitle('work'), cats(m, r)[0].sub, cats(m, r)[0].val, 'work') +
         ln('', '', catTitle('bonus'), 'KPI ' + pct(r.bonus.kpi, 1), money(m.earnings.bonus), 'bonus') +
+        ln('', '', catTitle('history'), t('home.sub.history'), '', 'history') +
         ln('', '', lbl('note'), t('home.sub.note'), '', 'note') +
       '</div>';
   }
@@ -529,7 +683,7 @@
         '<div class="home">' + home(m, r) + '</div>' +
         '<footer>' + esc(t('app.footer')) + '</footer>';
     } else {
-      var icons = { work: 'munkaido', earn: 'kereset', ded: 'levonas', bonus: 'bonusz', pay: 'kifizetes', check: 'ellenorzes', note: 'megjegyzes' };
+      var icons = { work: 'munkaido', earn: 'kereset', ded: 'levonas', bonus: 'bonusz', pay: 'kifizetes', check: 'ellenorzes', history: 'honap', note: 'megjegyzes' };
       var body = sec(v);
       if (v === 'pay') body = heroHtml() + body;
       if (v === 'ded') body = body + '<div class="split" data-out="split"></div>';
@@ -608,6 +762,8 @@
       wi.innerHTML = cells;
     }
 
+    drawHistory();
+
     // ellenőrzés
     var tb = app.querySelector('[data-out="checks"]');
     if (tb) {
@@ -651,6 +807,7 @@
 
     if (el.hasAttribute('data-speak') || el.hasAttribute('data-speak-sec')) { speak(el); return; }
     if (el.hasAttribute('data-back')) { back(); return; }
+    if (el.hasAttribute('data-month-go')) { db.current = el.getAttribute('data-month-go'); save(); if (getStyle() === 'classic') { render(); window.scrollTo(0, 0); } else back(); return; }
     if (el.hasAttribute('data-go')) { go(el.getAttribute('data-go')); return; }
     if (el.hasAttribute('data-tab')) {
       var tv = el.getAttribute('data-tab');
@@ -700,6 +857,11 @@
         var hist = db.history && db.history[db.current];
         if (!hist || !hist.length || !confirm(t('ctl.undoConfirm'))) return;
         db.months[db.current] = hist.pop(); save(); render(); break;
+      }
+      case 'sampleHistory': {
+        var add = H.sampleHistory(window.BerTukorSample, Calc);
+        Object.keys(add).forEach(function (p) { if (!db.months[p]) db.months[p] = add[p]; });
+        save(); render(); break;
       }
       case 'reset':
         if (!confirm(t('ctl.resetConfirm'))) return;
