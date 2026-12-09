@@ -304,7 +304,8 @@
       if (r.learned) { learned.push(i); return; }
       if (r.target === '_info') return;
       var big = (r.numbers || []).some(function (n) { return Math.abs(n) >= 100; });
-      if ((r.matched && r.target !== 'skip') || big || r.duplicate) queue.push(i);
+      if (r.matched && r.amount === 0) return; // 0 Ft-os ismert sor: nincs mit kérdezni
+      if ((r.matched && r.target !== 'skip') || big) queue.push(i);
     });
     state.learnedIdx = learned;
     state.steps = ['period'].concat(learned.length ? ['learned'] : [], queue.map(function (i) { return 'r' + i; }), ['done']);

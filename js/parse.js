@@ -22,36 +22,40 @@
    */
   var RULES = [
     // tájékoztató sorok: csak ellenőrzéshez
-    { target: '_gross', kind: 'amount', re: /brutto (osszesen|kereset|ber(ek)? osszesen|jovedelem)|osszes(en)? (brutto|kereset)|jarandosag(ok)? osszesen/ },
+    { target: '_gross', kind: 'amount', re: /brutto (osszesen|kereset|ber(ek)? osszesen|jovedelem|jovedelmek ossz)|osszes(en)? (brutto|kereset)|jarandosag(ok)? osszesen/ },
     { target: '_net', kind: 'amount', re: /netto (ber|kereset|jovedelem|osszesen)|^netto\b/ },
+    // tájékoztató blokkok: adóelőleg-adatok, béren kívüli juttatások, szabadság-táblázat, összesítők, kerekítés
+    { target: '_info', kind: 'amount', re: /rendsz\.? jovedelem|nem rendsz|berjell|onallo tev|egyeb jovedelmek|kulonadozo|nem ados jovedelm|szep ?-?kartya|beren kivuli|hozzajar|osszes jarandosag|korrigalt levonas|levonasok? ossz|kerekit|szabadsag osszesen|alapszabadsag|eletkor potsz|gyermek utani potsz|pot ?szab|betegszab\b|brutto alapber|szerzodeses (alap)?ber|belepes|kilepes/ },
     { target: '_info', kind: 'amount', re: /(szja|ado|jarulek) ?alap(?!.?kedvezmeny)|levonasok? osszesen|osszes levonas|adok es jarulekok osszesen|adoazonosito|taj ?szam|bankszamla ?szam|szamlaszam|munkakor|koltseghely|torzsszam|szuletesi|beosztas/ },
 
     // munkaidő
     { target: 'work.contractHours', kind: 'hours', re: /(szerzodes|munkarend|beosztas) szerinti|kotelezo (munka)?ora|havi (munka)?oraszam|ledolgozando/ },
-    { target: 'work.overtimeHours', kind: 'hours', re: /tulora/, unitOnly: true },
+    { target: 'work.overtimeHours', kind: 'hours', re: /tulora|tulmunka/, unitOnly: true },
     { target: 'work.workedHours', kind: 'hours', re: /ledolgozott|munkaban toltott|teljesitett (munka)?ora/ },
     { target: 'work.sickDays', kind: 'days', re: /betegszabadsag|tappenz|keresokeptelen/, unitOnly: true },
     { target: 'work.vacationDays', kind: 'days', re: /szabadsag/, unitOnly: true },
 
     // levonások (a kereset előtt, mert pl. „levonás” sorban is lehet „bér” szó)
     { target: 'deductions.szja', kind: 'amount', re: /\bszja\b|szemelyi jovedelemado|jovedelemado(?! ?alap)|\bado ?elolegl?\b|adoeloleg/ },
-    { target: 'deductions.tb', kind: 'amount', re: /\btb\b.*jarulek|tarsadalombiztositasi jarulek|tb-?jar|biztositotti jarulek/ },
+    { target: 'deductions.tb', kind: 'amount', re: /\btb\b.*jarulek|tarsadalombiztositasi jarulek|tarsadalombizt|tb-?jar|biztositotti jarulek/ },
     { target: 'deductions.taxBaseAllowance', kind: 'amount', re: /csaladi (ado)?kedvezmeny|adoalap ?kedvezmeny|25 ev alatti|anyak kedvezmeny|negy vagy tobb gyermek|szemelyi kedvezmeny/, sum: true },
     { target: 'deductions.extra', kind: 'amount', re: /szakszervezet|tagdij|letiltas|vegrehajtas|tartasdij|eloleg|levonas|etkezes|ebedjegy|biztositas dij|onkentes (nyugdij|penztar)|egeszsegpenztar/, sum: true, extra: true },
 
     // térítések és kifizetés
     { target: 'payment.travel', kind: 'amount', re: /utazasi|bejarasi|berlet|kozlekedesi|utikoltseg|utikolts|munkaba jaras|ingazas/, sum: true },
+    // hóközi + hóvégi kifizetés/átutalás együtt a ténylegesen kapott pénz
+    { target: 'payment.actualTransfer', kind: 'amount', re: /(hokozi|hovegi) (at)?utalas|(hokozi|hovegi) kifizetes/, sum: true },
     { target: 'payment.actualTransfer', kind: 'amount', re: /utalas|utalt|utalando|bankszamlara|kifizetes osszesen|kifizetendo|fizetendo osszeg|atutal/ },
 
     // kereset
     { target: 'earnings.afternoon', kind: 'amount', re: /delutani|\bdu\.? ?(muszak)?potlek/, sum: true },
     { target: 'earnings.night', kind: 'amount', re: /ejszakai|ejjeli|\bej\.? ?(muszak)?potlek/, sum: true },
-    { target: 'earnings.overtime', kind: 'amount', re: /tulora|rendkivuli munka/, sum: true },
+    { target: 'earnings.overtime', kind: 'amount', re: /tulora|tulmunka|rendkivuli munka/, sum: true },
     { target: 'earnings.bonus', kind: 'amount', re: /bonusz|premium|jutalom|osztonzo|teljesitmeny ?(dij|ber)/, sum: true },
     { target: 'earnings.compensation', kind: 'amount', re: /kompenzacio|korrekcio|elozo havi|visszamenoleges|utolagos|kulonbozet|rendezes/, sum: true },
     { target: 'earnings.otherAllowance', kind: 'amount', re: /potlek|muszak|hetvegi|unnepnapi|vasarnapi|szombati/, sum: true },
     { target: 'earnings.extra', kind: 'amount', re: /tavolleti dij|szabadsag|allasido|cafeteria|szep ?kartya|szep-kartya/, sum: true, extra: true },
-    { target: 'earnings.base', kind: 'amount', re: /alapber|havi ber|idober|oraber|haviber|munkaber|szemelyi alapber/, sum: true }
+    { target: 'earnings.base', kind: 'amount', re: /alapber|torzsber|havi ber|idober|oraber|haviber|munkaber|szemelyi alapber/, sum: true }
   ];
 
   var HOUR_UNIT = /\b(ora|oras|h|std|hours?)\b/;
@@ -130,7 +134,8 @@
   /** Van-e a bérpapíron „év eleje óta” / halmozott oszlop? Akkor a sor utolsó száma NEM a havi összeg. */
   var YTD_RE = /(ev eleje|eveleje|halmozott|gongyolitett|targyev|eves osszes|ev elejetol|kumulalt|year to date|\bytd\b)/;
   function hasYtdColumn(lines) {
-    return (lines || []).some(function (l) { return YTD_RE.test(norm(l)); });
+    // „Tárgyhavi | Halmozott (tárgyhavi nélkül)” = külön tájékoztató blokk (adóelőleg-adatok), nem soronkénti oszlop
+    return (lines || []).some(function (l) { var n = norm(l); return YTD_RE.test(n) && !/nelkul/.test(n); });
   }
 
   /** Egy havi bérpapíron ennél nagyobb tétel szinte biztosan hibás olvasás (összeolvadt számok vagy éves összeg). */
@@ -157,14 +162,40 @@
   var ADDR_RE = /(\b\d{4} [a-z]{3,}.*\b(ut|utca|u|ter|korut|krt|koz|fasor|setany|rakpart|sor|park|liget)\b)|(\b(ut|utca|ter|korut|krt|koz|fasor|setany|rakpart)\b\.? ?\d{1,4}\b)|(\bu\. ?\d{1,4}\b)/;
   function isIdLine(n) { return ID_RE.test(n) || ADDR_RE.test(n); }
 
+  /**
+   * Egy kiolvasott sor több egymás melletti oszlopot is tartalmazhat (a „ | ” a széles hézag):
+   * „Ledolgozott nap | 168 óra | Törzsbér | 480 000 Ft | SZJA | 641 683 Ft | 96 252 Ft”
+   * → „Ledolgozott nap 168 óra”, „Törzsbér 480 000 Ft”, „SZJA 641 683 Ft 96 252 Ft”.
+   * Új tétel ott kezdődik, ahol számok után ismét szöveges megnevezés jön.
+   */
+  var UNIT_WORD = /^(ft|huf|ora|oras|nap|napok|ho|h|eur|db)\.?$/;
+  function splitColumns(line) {
+    if (line.indexOf(' | ') < 0) return [line];
+    var segs = line.split(/\s+\|\s+/), out = [], cur = [], hasNum = false;
+    segs.forEach(function (seg) {
+      var s = seg.trim();
+      if (!s) return;
+      var first = norm(s).replace(/^[^a-z0-9]+/, '').split(' ')[0] || '';
+      var isLabel = /^[a-z]{2,}/.test(first) && !UNIT_WORD.test(first);
+      if (isLabel && hasNum && cur.length) { out.push(cur.join(' | ')); cur = []; hasNum = false; }
+      cur.push(s);
+      if (/\d/.test(stripNoise(s))) hasNum = true;
+    });
+    if (cur.length) out.push(cur.join(' | '));
+    return out;
+  }
+
   function parseLines(lines, opts) {
     opts = opts || {};
     var rows = [], used = {};
     var clean = (lines || []).map(function (l) { return String(l || '').trim(); }).filter(Boolean);
     var ytd = hasYtdColumn(clean);
+    // egymás melletti oszlopok (Időadatok | Jövedelmek | Levonások) külön tételsorokra
+    var items = [];
+    clean.forEach(function (l) { splitColumns(l).forEach(function (x) { items.push(x); }); });
     var mode = opts.pick && opts.pick !== 'auto' ? opts.pick : (ytd ? 'month' : 'last');
 
-    clean.forEach(function (line) {
+    items.forEach(function (line) {
       var n = norm(line);
       if (isIdLine(n)) return; // azonosító / személyes adat – nem összeg
       var nums = numbersIn(line);
@@ -181,6 +212,11 @@
           if (r.unitOnly && !unitOk) continue;
           var small = nums.filter(function (x) { return Math.abs(x) < 400; });
           if (!small.length) continue;
+          // „21/9 30 168 óra”: az óra előtti szám az óraszám
+          if (r.kind === 'hours') {
+            var hm = stripNoise(line).match(/(\d+(?:[.,]\d+)?)\s*(óra|ora|órá|h)\b/i);
+            if (hm) small = [toNumber(hm[1])].concat(small);
+          }
           // ha a sorban Ft-összeg is van (pl. „Túlóra 6 óra 18 000”), a sort a kereset kapja, az óraszámot külön jegyezzük
           if (nums.some(function (x) { return Math.abs(x) >= 1000; })) {
             row.hoursHint = { target: r.target, value: small[0] };
@@ -188,11 +224,17 @@
           }
           amount = small[0];
           row.amount = amount;
+        } else if (r.target.charAt(0) !== '_' && (HOUR_UNIT.test(n) || DAY_UNIT.test(n)) && !nums.some(function (x) { return Math.abs(x) >= 1000; })) {
+          continue; // „Műszakpótlék 30% 50 óra”: időadat, nem forintösszeg
         }
         row.target = r.target; row.kind = r.kind; row.extra = !!r.extra; row.matched = true;
         if (!r.sum && r.target.charAt(0) !== '_' && used[r.target]) { row.target = 'skip'; row.duplicate = true; }
         used[r.target] = true;
         break;
+      }
+      // fel nem ismert sor csupa kis számmal (óra, nap, darab, szabadság-táblázat): tájékoztató, nem kérdezzük
+      if (!row.matched && nums.every(function (x) { return Math.abs(x) < 400; })) {
+        row.target = '_info'; row.matched = true; row.kind = 'info';
       }
       // levonásként jelölt negatív összegek pozitívra
       if (/^deductions\./.test(row.target) && row.amount < 0) row.amount = -row.amount;
