@@ -271,9 +271,62 @@
     return m;
   }
 
+  // ---------- tanuló sablon: megjegyzi, melyik bérpapír-sor mi volt (csak sornév + döntés, összeg nem) ----------
+
+  /** A sor „neve” számok és írásjelek nélkül – ez azonosítja a sort hónapról hónapra. */
+  function rowKey(line) {
+    return norm(labelOf(String(line || ''))).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  /**
+   * A korábban jóváhagyott döntések alkalmazása. result: parseLines eredménye (a rows elemei módosulnak, a refs újraszámolódik).
+   * tpl: { items: { rowKey: { target, include, fromEnd } } }
+   */
+  function applyTemplate(result, tpl) {
+    var items = tpl && tpl.items;
+    if (!items) return result;
+    result.rows.forEach(function (r) {
+      var k = rowKey(r.line), it = k && items[k];
+      if (!it) return;
+      r.learned = true; r.matched = true; r.duplicate = false;
+      r.target = it.target;
+      r.kind = /^work\./.test(it.target) ? (/Days$/.test(it.target) ? 'days' : 'hours') : 'amount';
+      if (typeof it.fromEnd === 'number' && r.numbers && r.numbers.length > it.fromEnd) {
+        r.amount = r.numbers[r.numbers.length - 1 - it.fromEnd];
+      }
+      if (/^deductions\./.test(r.target) && r.amount < 0) r.amount = -r.amount;
+      r.suspicious = r.kind === 'amount' && Math.abs(r.amount) > SUSPICIOUS;
+      r.include = !!it.include && !r.suspicious && r.target !== 'skip' && r.target.charAt(0) !== '_';
+    });
+    var refs = {};
+    result.rows.forEach(function (r) {
+      if (r.target === '_gross' && refs.gross === undefined) refs.gross = r.amount;
+      if (r.target === '_net' && refs.net === undefined) refs.net = r.amount;
+    });
+    result.refs = refs;
+    return result;
+  }
+
+  /** Új sablon a mostani döntésekből (a régi tételei megmaradnak, az újak felülírják). */
+  function learn(rows, tpl) {
+    var items = {};
+    Object.keys((tpl && tpl.items) || {}).forEach(function (k) { items[k] = tpl.items[k]; });
+    (rows || []).forEach(function (r) {
+      if (!r.reviewed && !r.learned && !r.include) return;
+      var k = rowKey(r.line);
+      if (!k) return;
+      var idx = -1, nums = r.numbers || [];
+      if (typeof r.pickIdx === 'number') idx = r.pickIdx;
+      else for (var i = nums.length - 1; i >= 0; i--) { if (Math.abs(nums[i]) === Math.abs(r.amount)) { idx = i; break; } }
+      items[k] = { target: r.target, include: !!r.include, fromEnd: idx >= 0 ? nums.length - 1 - idx : null };
+    });
+    return { version: 1, items: items, updatedAt: new Date().toISOString() };
+  }
+
   var api = { norm: norm, numbersIn: numbersIn, toNumber: toNumber, detectPeriod: detectPeriod, labelOf: labelOf,
     parseLines: parseLines, buildMonth: buildMonth, RULES: RULES, itemsToLines: itemsToLines,
-    hasYtdColumn: hasYtdColumn, isIdLine: isIdLine, SUSPICIOUS: SUSPICIOUS };
+    hasYtdColumn: hasYtdColumn, isIdLine: isIdLine, SUSPICIOUS: SUSPICIOUS,
+    rowKey: rowKey, applyTemplate: applyTemplate, learn: learn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BerTukorParse = api;
 })(this);

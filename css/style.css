@@ -627,3 +627,38 @@ html[data-style=E] .wrap { padding-bottom: calc(96px + env(safe-area-inset-botto
 .sp-E i:nth-child(1) { width: 16px; height: 16px; border-radius: 50%; justify-self: center; background: var(--green); }
 .sp-E i:nth-child(2) { background: var(--green-bg); border: 1px solid var(--green); }
 .sp-E i:nth-child(3) { background: var(--muted); opacity: .6; }
+
+/* ---------- Lépésenkénti beolvasás (varázsló) ---------- */
+.imp-demo { width: 100%; margin-top: 12px; background: transparent; border-style: dashed; color: var(--muted); }
+.wiz { display: flex; flex-direction: column; }
+.wz-prog { height: 6px; border-radius: 3px; background: var(--card-2); overflow: hidden; margin: 6px 0 4px; }
+.wz-prog i { display: block; height: 100%; background: var(--green); border-radius: 3px; transition: width .2s ease; }
+.wz-count { color: var(--muted); font-size: .8rem; margin: 0 0 8px; }
+.wz-card { background: var(--card-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; outline: none; }
+.wz-q { font-size: 1.3rem; font-weight: 800; margin: 6px 0 8px; line-height: 1.25; }
+.wz-tag { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+.wz-tag.plus { color: var(--green); background: var(--green-bg); } .wz-tag.minus { color: var(--red); background: var(--red-bg); }
+.wz-tag.info { color: var(--blue); background: rgba(96,165,250,.12); } .wz-tag.warn { color: var(--amber); background: rgba(240,178,62,.12); }
+.wz-src { color: var(--muted); font-size: .85rem; margin: 0 0 6px; word-break: break-word; }
+.wz-src span { display: block; font-size: .75rem; }
+.wz-amt { font-size: clamp(1.9rem, 9vw, 2.4rem); font-weight: 800; margin: 4px 0 6px; }
+.wz-help { color: var(--muted); font-size: .88rem; margin: 6px 0; }
+.wz-sub { font-weight: 700; margin: 12px 0 6px; font-size: .92rem; }
+.wz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wz-chips button { border-radius: 999px; min-height: 40px; font-size: .9rem; }
+.wz-chips button[aria-pressed=true] { background: var(--green-bg); border-color: var(--green); color: var(--text); font-weight: 700; }
+.wz-targets h4 { margin: 12px 0 6px; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.wz-fix { margin: 10px 0 0; } .wz-fix summary { cursor: pointer; color: var(--muted); font-size: .88rem; min-height: 32px; display: flex; align-items: center; }
+.wz-fix input { width: 100%; min-height: 48px; border-radius: 12px; background: var(--input); border: 1px solid var(--line); padding: 0 12px; margin-top: 6px; }
+.wz-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.wz-btns button { min-height: 52px; border-radius: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.wz-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.wz-nav button[disabled] { opacity: .4; cursor: default; }
+.wz-period { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: .88rem; }
+.wz-list { list-style: none; padding: 0; margin: 8px 0; }
+.wz-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.wz-list li:first-child { border-top: 0; }
+.wz-list li.off { opacity: .55; }
+.wz-list small { display: block; color: var(--muted); font-size: .78rem; }
+.wz-sum summary { cursor: pointer; font-weight: 700; min-height: 36px; display: flex; align-items: center; }

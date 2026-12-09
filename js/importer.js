@@ -218,6 +218,7 @@
       '</label>' +
       '<div class="imp-progress" hidden><span></span><progress max="1" value="0"></progress></div>' +
       '<p class="imp-err" hidden></p>' +
+      '<button type="button" class="imp-demo" data-imp="demo">' + esc(t('wz.demo')) + '</button>' +
     '</div>';
     el.querySelector('.imp-box').focus && el.querySelector('.imp-x').focus();
   }
@@ -236,10 +237,12 @@
       state.previews = r.previews;
       state.rawLines = r.lines;
       state.pick = 'auto';
+      state.mode = 'wizard';
       reparse();
       state.period = state.result.period || ctx.current();
       if (!state.result.lines.length) { showError(t('imp.e.empty')); if (drop) drop.classList.remove('busy'); return; }
-      renderReview();
+      buildQueue();
+      renderCurrent();
     } catch (e) {
       console.error(e);
       showError(t('imp.e.read'));
@@ -252,7 +255,200 @@
     state.rows = state.result.rows.map(function (x) {
       return Object.assign({ include: x.matched && !x.suspicious && x.target !== 'skip' && x.target.charAt(0) !== '_' }, x);
     });
+    // a korábban jóváhagyott sorok (tanuló sablon) magától a helyükre kerülnek
+    var tr = P.applyTemplate({ rows: state.rows, refs: state.result.refs }, ctx.template ? ctx.template() : null);
+    state.result.refs = tr.refs;
   }
+
+  // Kitalált minta-bérpapír a kipróbáláshoz (nem valódi adat; azonosító-sorokkal, hogy látszódjon, hogy kimaradnak)
+  var DEMO_LINES = [
+    'MINTA Kft. Bérjegyzék', 'Elszámolási időszak: 2026. november', 'Név: Minta Munkavállaló', 'Adóazonosító jel: 8000000000', 'TAJ szám: 000 000 000',
+    'Megnevezés | Óra/nap | Tárgyhó | Év eleje óta',
+    'Alapbér | 168 | 420 000 | 4 620 000', 'Túlóra díj | 6 | 18 000 | 96 000', 'Délutáni pótlék | 21 000 | 231 000',
+    'Teljesítménypótlék XY | 7 500 | 60 000', 'Bruttó kereset összesen | 466 500 | 5 007 000',
+    'SZJA | 69 975 | 751 050', 'TB-járulék | 86 303 | 926 295', 'Szakszervezeti tagdíj | 2 500 | 27 500',
+    'Nettó bér | 307 722 | 3 302 155', 'Utazási költségtérítés | 12 000 | 132 000', 'Utalás bankszámlára | 319 722 | 3 434 155'
+  ];
+
+  // ---------- lépésenkénti ellenőrzés (varázsló) ----------
+  function targetKey(tg) {
+    for (var g = 0; g < TARGET_GROUPS.length; g++) {
+      for (var k = 0; k < TARGET_GROUPS[g][1].length; k++) if (TARGET_GROUPS[g][1][k][0] === tg) return TARGET_GROUPS[g][1][k][1];
+    }
+    return null;
+  }
+  function targetName(tg) { var k = targetKey(tg); return k ? lbl(k) : tg; }
+  function targetHelp(tg) { var k = targetKey(tg), v = k ? ctx.t(k) : ''; return Array.isArray(v) ? v[1] : ''; }
+  function az(w) {
+    w = String(w).trim();
+    // magánhangzó, vagy magánhangzóval kiejtett betűvel kezdődő rövidítés (SZJA = esz-, FEOR = ef-)
+    return /^[aáeéiíoóöőuúüű]/i.test(w) || /^[FLMNRSXY][A-ZÁÉÍÓÖŐÚÜŰ]/.test(w) ? 'az' : 'a';
+  }
+  function fmtAmt(r) {
+    if (r.amount === null || r.amount === undefined) return '—';
+    return r.kind === 'hours' ? r.amount + ' ' + t('unit.h') : r.kind === 'days' ? r.amount + ' ' + t('unit.day') : ctx.money(r.amount);
+  }
+  function kindTag(tg) {
+    if (/^earnings\./.test(tg)) return '<span class="wz-tag plus">' + esc(t('wz.tagEarn')) + '</span>';
+    if (/^deductions\./.test(tg)) return '<span class="wz-tag minus">' + esc(t('wz.tagDed')) + '</span>';
+    if (/^payment\./.test(tg)) return '<span class="wz-tag plus">' + esc(t('wz.tagPay')) + '</span>';
+    if (/^work\./.test(tg)) return '<span class="wz-tag info">' + esc(t('wz.tagWork')) + '</span>';
+    if (tg === '_gross' || tg === '_net') return '<span class="wz-tag info">' + esc(t('wz.tagRef')) + '</span>';
+    return '';
+  }
+  function icon(name) { return '<span class="ic" aria-hidden="true" style="--src:url(/bertukor/assets/icons/' + name + '.svg)"></span>'; }
+
+  function buildQueue() {
+    var queue = [], learned = [];
+    state.rows.forEach(function (r, i) {
+      if (r.learned) { learned.push(i); return; }
+      if (r.target === '_info') return;
+      var big = (r.numbers || []).some(function (n) { return Math.abs(n) >= 100; });
+      if ((r.matched && r.target !== 'skip') || big || r.duplicate) queue.push(i);
+    });
+    state.learnedIdx = learned;
+    state.steps = ['period'].concat(learned.length ? ['learned'] : [], queue.map(function (i) { return 'r' + i; }), ['done']);
+    state.step = 0;
+    state.choosing = false;
+  }
+  function renderCurrent() { if (state.mode === 'table') renderReview(); else renderWizard(); }
+
+  function targetChooser(r) {
+    return '<div class="wz-targets">' + TARGET_GROUPS.map(function (g) {
+      var opts = g[1].filter(function (o) { return o[0] !== 'skip' && o[0] !== '_info'; });
+      if (!opts.length) return '';
+      return '<h4>' + esc(t(g[0])) + '</h4><div class="wz-chips">' + opts.map(function (o) {
+        return '<button type="button" data-wz="target" data-v="' + o[0] + '" aria-pressed="' + (r.target === o[0]) + '">' + esc(lbl(o[1])) + '</button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderWizard() {
+    var n = state.steps.length, s = state.steps[state.step], body = '';
+    var pctDone = Math.round(100 * (state.step + 1) / n);
+    if (s === 'period') {
+      body = '<p class="wz-q">' + esc(t('wz.periodQ')) + '</p>' +
+        '<div class="wz-amt cap">' + esc(ctx.monthName(state.period || '')) + '</div>' +
+        '<label class="wz-period">' + esc(t('wz.periodFix')) + ' <input type="month" data-imp="period" value="' + esc(state.period) + '"></label>' +
+        '<p class="wz-help">' + esc(t('wz.found').replace('{n}', state.steps.length - 2 - (state.learnedIdx.length ? 1 : 0)).replace('{l}', state.learnedIdx.length)) + '</p>' +
+        (state.result.layout.ytd ? '<p class="wz-help">' + esc(t('imp.ytdFound')) + '</p>' : '') +
+        '<span class="imp-exists" ' + (ctx.exists(state.period) ? '' : 'hidden') + '>' + esc(t('imp.exists')) + '</span>' +
+        '<div class="wz-btns"><button type="button" class="primary" data-wz="next">' + icon('ellenorzes') + esc(t('wz.periodYes')) + '</button></div>';
+    } else if (s === 'learned') {
+      var list = state.learnedIdx.map(function (i) { return state.rows[i]; });
+      body = '<p class="wz-q">' + esc(t('wz.learnedQ').replace('{n}', list.length)) + '</p>' +
+        '<p class="wz-help">' + esc(t('wz.learnedHelp')) + '</p>' +
+        '<ul class="wz-list">' + list.map(function (r) {
+          return '<li class="' + (r.include ? '' : 'off') + '"><span>' + esc(r.include ? targetName(r.target) : t('wz.skipped')) + '<small>' + esc(r.label) + '</small></span><b class="num">' + esc(r.include || r.target.charAt(0) === '_' ? fmtAmt(r) : '—') + '</b></li>';
+        }).join('') + '</ul>' +
+        '<div class="wz-btns"><button type="button" class="primary" data-wz="acceptLearned">' + icon('ellenorzes') + esc(t('wz.allOk')) + '</button>' +
+        '<button type="button" data-wz="reviewLearned">' + esc(t('wz.oneByOne')) + '</button></div>';
+    } else if (s === 'done') {
+      var inc = state.rows.filter(function (r) { return r.include && r.target !== 'skip' && r.target.charAt(0) !== '_'; });
+      body = '<p class="wz-q">' + esc(t('wz.doneQ')) + '</p>' +
+        '<div class="imp-alert" data-imp-out="alert" hidden></div>' +
+        '<div class="imp-totals" data-imp-out="totals"></div>' +
+        '<details class="wz-sum"><summary>' + esc(t('wz.doneList').replace('{n}', inc.length)) + '</summary><ul class="wz-list">' + inc.map(function (r) {
+          return '<li><span>' + esc(targetName(r.target)) + '<small>' + esc(r.label) + '</small></span><b class="num">' + esc(fmtAmt(r)) + '</b></li>';
+        }).join('') + '</ul></details>' +
+        '<p class="wz-help">' + esc(t('wz.learnNote')) + '</p>' +
+        '<div class="wz-btns"><button type="button" class="primary" data-imp="apply"></button></div>';
+    } else {
+      var i = +s.slice(1), r = state.rows[i], known = r.matched && r.target !== 'skip';
+      var name = known ? targetName(r.target) : '';
+      var q = !known ? t('wz.qWhat') : r.target === '_gross' ? t('wz.qGross') : r.target === '_net' ? t('wz.qNet')
+        : t('wz.qIs').replace('{az}', az(name)).replace('{x}', name);
+      body = (known ? kindTag(r.target) : '<span class="wz-tag warn">' + esc(t('wz.tagUnknown')) + '</span>') +
+        '<p class="wz-q">' + esc(q) + '</p>' +
+        '<p class="wz-src"><span>' + esc(t('wz.orig')) + '</span> „' + esc(r.line) + '”</p>' +
+        '<div class="wz-amt num">' + esc(fmtAmt(r)) + '</div>' +
+        (r.suspicious ? '<p class="imp-sus">⚠ ' + esc(t('imp.suspicious')) + '</p>' : '') +
+        (known && targetHelp(r.target) ? '<p class="wz-help">' + esc(targetHelp(r.target)) + '</p>' : '') +
+        (r.numbers && r.numbers.length > 1 ? '<p class="wz-sub">' + esc(t('wz.whichNum')) + '</p><div class="wz-chips">' + r.numbers.map(function (x, k) {
+          return '<button type="button" data-wz="num" data-k="' + k + '" aria-pressed="' + (Math.abs(x) === Math.abs(r.amount)) + '">' + esc(r.kind === 'amount' ? ctx.money(x) : String(x)) + '</button>';
+        }).join('') + '</div>' : '') +
+        '<details class="wz-fix"><summary>' + esc(t('wz.fix')) + '</summary><input type="number" step="any" inputmode="decimal" data-wz-amount value="' + esc(r.amount) + '" aria-label="' + esc(t('imp.col.amount')) + '"></details>' +
+        (known && !state.choosing
+          ? '<div class="wz-btns"><button type="button" class="primary" data-wz="yes">' + icon('ellenorzes') + esc(t('wz.yes')) + '</button>' +
+            '<button type="button" data-wz="other">' + esc(t('wz.other')) + '</button>' +
+            '<button type="button" class="ghost" data-wz="skip">' + esc(t('wz.skip')) + '</button></div>'
+          : '<p class="wz-sub">' + esc(known ? t('wz.pickOther') : t('wz.pick')) + '</p>' + targetChooser(r) +
+            '<div class="wz-btns"><button type="button" class="ghost" data-wz="skip">' + esc(t('wz.skip')) + '</button></div>');
+    }
+    el.innerHTML = '<div class="imp-box wiz">' + head() +
+      '<div class="wz-prog" role="progressbar" aria-valuemin="1" aria-valuemax="' + n + '" aria-valuenow="' + (state.step + 1) + '"><i style="width:' + pctDone + '%"></i></div>' +
+      '<p class="wz-count">' + esc(t('wz.step').replace('{i}', state.step + 1).replace('{n}', n)) + '</p>' +
+      '<div class="wz-card" tabindex="-1">' + body + '</div>' +
+      '<div class="wz-nav"><button type="button" data-wz="prev"' + (state.step ? '' : ' disabled') + '>‹ ' + esc(t('wz.prev')) + '</button>' +
+        '<button type="button" class="ghost" data-wz="table">' + esc(t('wz.tableView')) + '</button></div>' +
+    '</div>';
+    if (s === 'done') updateTotals();
+    var card = el.querySelector('.wz-card'); if (card) card.focus({ preventScroll: true });
+    var box = el.querySelector('.imp-box'); if (box) box.scrollTop = 0;
+  }
+
+  function retarget(r, v) {
+    r.target = v; r.matched = true; r.reviewed = true;
+    var nums = r.numbers || [];
+    if (/^work\./.test(v)) {
+      r.kind = /Days$/.test(v) ? 'days' : 'hours';
+      if (!(Math.abs(r.amount) < 400)) { var sm = nums.filter(function (x) { return Math.abs(x) < 400; }); if (sm.length) r.amount = sm[0]; }
+    } else {
+      if (r.kind !== 'amount' && nums.length) {
+        r.amount = nums.reduce(function (a, b) { return Math.abs(b) > Math.abs(a) ? b : a; }, nums[0]);
+      }
+      r.kind = 'amount';
+    }
+    if (/^deductions\./.test(v) && r.amount < 0) r.amount = -r.amount;
+    r.suspicious = r.kind === 'amount' && Math.abs(r.amount) > P.SUSPICIOUS;
+    r.include = v !== 'skip' && v.charAt(0) !== '_' && !r.suspicious;
+    if (v === '_gross') state.result.refs.gross = r.amount;
+    if (v === '_net') state.result.refs.net = r.amount;
+  }
+
+  function wizAction(b) {
+    var a = b.getAttribute('data-wz'), s = state.steps[state.step];
+    var r = /^r\d+$/.test(s || '') ? state.rows[+s.slice(1)] : null;
+    switch (a) {
+      case 'next': case 'acceptLearned': state.step++; break;
+      case 'prev': if (state.step > 0) state.step--; state.choosing = false; break;
+      case 'reviewLearned':
+        state.steps.splice(state.step + 1, 0, ...state.learnedIdx.map(function (i) { return 'r' + i; }));
+        state.step++; break;
+      case 'yes':
+        r.reviewed = true;
+        if (r.target === '_gross') state.result.refs.gross = r.amount;
+        if (r.target === '_net') state.result.refs.net = r.amount;
+        r.include = r.target.charAt(0) !== '_' && !r.suspicious;
+        if (r.suspicious && r.target.charAt(0) !== '_') r.include = true; // a felhasználó kifejezetten jóváhagyta
+        state.step++; break;
+      case 'other': state.choosing = true; break;
+      case 'target': retarget(r, b.getAttribute('data-v')); state.choosing = false; state.step++; break;
+      case 'skip': r.include = false; r.target = 'skip'; r.reviewed = true; state.choosing = false; state.step++; break;
+      case 'num':
+        var k = +b.getAttribute('data-k');
+        r.amount = r.numbers[k]; r.pickIdx = k; r.reviewed = true;
+        if (/^deductions\./.test(r.target) && r.amount < 0) r.amount = -r.amount;
+        r.suspicious = r.kind === 'amount' && Math.abs(r.amount) > P.SUSPICIOUS;
+        break;
+      case 'table': state.mode = 'table'; renderReview(); return;
+      case 'wizard': state.mode = 'wizard'; break;
+    }
+    state.step = Math.max(0, Math.min(state.step, state.steps.length - 1));
+    renderWizard();
+  }
+
+  /** Fejlesztéshez / bemutatóhoz: kész szövegsorok betöltése fájl nélkül. */
+  function loadLines(c, lines, name) {
+    open(c);
+    state.fileName = name || 'minta.txt'; state.previews = []; state.rawLines = lines; state.pick = 'auto';
+    state.mode = 'wizard';
+    reparse();
+    state.period = state.result.period || ctx.current();
+    buildQueue(); renderCurrent();
+  }
+
+
 
   function money0(v) { return ctx.money(v); }
   function numSelect(i, r) {
@@ -296,7 +492,7 @@
             ' <input type="month" data-imp="period" value="' + esc(state.period) + '"></label>' +
             '<span class="imp-exists" ' + (exists ? '' : 'hidden') + '>' + esc(t('imp.exists')) + '</span></div>' +
           '<p class="intro">' + esc(t('imp.reviewHelp')) + '</p>' +
-          '<div class="imp-layout"><label>' + esc(t('imp.pick')) + ' <select data-imp="pick">' +
+          '<div class="imp-layout"><button type="button" class="primary" data-wz="wizard">' + esc(t('wz.wizardView')) + '</button><label>' + esc(t('imp.pick')) + ' <select data-imp="pick">' +
             ['auto', 'last', 'month'].map(function (v) {
               return '<option value="' + v + '"' + (state.pick === v ? ' selected' : '') + '>' + esc(t('imp.pick.' + v)) + '</option>';
             }).join('') + '</select></label>' +
@@ -360,9 +556,19 @@
   }
 
   function onInput(e) {
+    if (e.target.hasAttribute('data-wz-amount')) {
+      var cs = state.steps[state.step], wr = state.rows[+cs.slice(1)];
+      wr.amount = e.target.value === '' ? null : Number(e.target.value); wr.reviewed = true; wr.pickIdx = undefined;
+      if (wr.kind === 'amount') wr.suspicious = Math.abs(wr.amount) > P.SUSPICIOUS;
+      var am = el.querySelector('.wz-amt'); if (am) am.textContent = fmtAmt(wr);
+      return;
+    }
     var i = e.target.getAttribute('data-imp-row');
     if (i === null) {
-      if (e.target.getAttribute('data-imp') === 'period') { state.period = e.target.value; updateTotals(); }
+      if (e.target.getAttribute('data-imp') === 'period') {
+        state.period = e.target.value; updateTotals();
+        var pm = el.querySelector('.wz-amt.cap'); if (pm) pm.textContent = ctx.monthName(state.period || '');
+      }
       return;
     }
     var r = state.rows[+i], f = e.target.getAttribute('data-f');
@@ -374,10 +580,11 @@
   function onChange(e) {
     var a = e.target.getAttribute('data-imp');
     if (a === 'file' && e.target.files && e.target.files[0]) { handleFile(e.target.files[0]); return; }
-    if (a === 'pick') { state.pick = e.target.value; reparse(); renderReview(); return; }
+    if (a === 'pick') { state.pick = e.target.value; reparse(); buildQueue(); renderCurrent(); return; }
     var i = e.target.getAttribute('data-imp-row');
     if (i === null) return;
     var r = state.rows[+i], f = e.target.getAttribute('data-f');
+    r.reviewed = true;
     var rowEl = e.target.closest('.imp-row');
     if (f === 'pick') {
       r.amount = r.numbers[+e.target.value];
@@ -404,17 +611,21 @@
 
   function onClick(e) {
     if (e.target === el) { close(); return; }
+    var w = e.target.closest('[data-wz]');
+    if (w && !w.disabled) { wizAction(w); return; }
     var b = e.target.closest('[data-imp]');
     if (!b || b.tagName === 'INPUT') return;
     var a = b.getAttribute('data-imp');
     if (a === 'close') close();
+    if (a === 'demo') { loadLines(ctx, DEMO_LINES, t('wz.demoFile')); return; }
     if (a === 'again') { state = { urls: state.urls }; renderStart(); }
     if (a === 'apply') {
       if (!/^\d{4}-\d{2}$/.test(state.period || '')) { alert(t('imp.e.period')); return; }
+      if (ctx.saveTemplate) ctx.saveTemplate(P.learn(state.rows, ctx.template ? ctx.template() : null));
       var ok = ctx.apply(state.period, state.rows, { fileName: state.fileName, importedAt: new Date().toISOString(), lines: state.result.lines });
       if (ok) close();
     }
   }
 
-  window.BerTukorImport = { open: open, close: close, itemsToLines: itemsToLines };
+  window.BerTukorImport = { open: open, close: close, itemsToLines: itemsToLines, loadLines: loadLines };
 })();

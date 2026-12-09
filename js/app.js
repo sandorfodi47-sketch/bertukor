@@ -879,6 +879,8 @@
       '<h3>' + esc(t('set.lang')) + '</h3><button type="button" class="lang" data-act="lang">' + ic('nyelv') + esc(t('ctl.lang')) + '</button>' +
       '<h3>' + esc(t('set.months')) + '</h3><div class="controls">' + newMonthField() + '</div>' +
       '<h3>' + esc(t('set.data')) + '</h3><div class="btns">' + undoBtn() + dataButtons() + '</div>' +
+      (db.tpl && db.tpl.items && Object.keys(db.tpl.items).length
+        ? '<p class="note">' + esc(t('set.tpl').replace('{n}', Object.keys(db.tpl.items).length)) + '</p><button type="button" data-act="tplDel">' + ic('torles') + esc(t('set.tplDel')) + '</button>' : '') +
       '<h3>' + esc(t('w.help')) + '</h3><div class="sh-list">' + sheetItem('data-sheet="help"', 'info', t('w.help'), t('sh.bug')) +
         sheetItem('data-sheet="calc"', 'kpi', t('w.calc')) + sheetItem('data-sheet="qr"', 'masolas', t('w.qr'), t('w.qrSub')) +
         sheetItem('data-sheet="more"', 'szabalyzat', t('sh.rates') + ', ' + t('sh.legal').toLowerCase() + ', ' + t('sh.about').toLowerCase()) + '</div>' +
@@ -1073,6 +1075,7 @@
       case 'logout': setLoggedIn(false); sheet = null; navDepth = 0; history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); break;
       case 'toggleBal': ui().hideBalance = !ui().hideBalance; save(); render(); break;
       case 'photo': document.getElementById('photoFile').click(); break;
+      case 'tplDel': if (!confirm(t('set.tplDelConfirm'))) return; delete db.tpl; save(); render(); break;
       case 'photoDel': profile().photo = null; save(); render(); break;
       case 'copyLink': {
         var link = shareUrl();
@@ -1133,6 +1136,8 @@
       monthName: function (p) { return /^\d{4}-\d{2}$/.test(p) ? monthName(p) : '—'; },
       current: function () { return db.current; },
       exists: function (p) { return !!db.months[p]; },
+      template: function () { return db.tpl || null; },
+      saveTemplate: function (tp) { db.tpl = tp; save(); },
       apply: function (period, rows, source) {
         var existing = db.months[period];
         if (existing && !confirm(t('imp.overwrite').replace('{m}', monthName(period)))) return false;
